@@ -1,0 +1,83 @@
+# Python 虚拟环境和缓存
+.venv/
+venv/
+__pycache__/
+*.py[co]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# 编译和打包
+build/
+dist/
+bin/
+obj/
+x64/
+Debug/
+Release/
+*.vcxproj.user
+*.exe
+*.obj
+*.pdb
+
+# 本地配置、模型和日志
+.env
+.env.*
+!.env.example
+*.onnx
+*.log
+
+# 编辑器和系统文件
+.vscode/
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 分析结果和本地记录
+*_analysis/
+*_sections/
+功耗记录/
+power-????????-??????.csv
+成品/
+
+# 设备记录、个人数据和导出报告
+/tools/audio-replay/**/*.json
+/tools/audio-replay/**/*.jsonl
+/tools/battery-monitor/**/*.csv
+/tools/battery-monitor/**/*.zip
+/tools/battery-monitor/**/tmp*.part
+/tools/battery-monitor/**/tmp*.bak
+/tools/daily-weight/data/
+/tools/disk-usage/**/*.json
+/tools/disk-usage/**/*.txt
+!/tools/disk-usage/requirements.txt
+/tools/inspection-lite/**/result.json
+/tools/inspection-lite/**/*.html
+/tools/inspection-lite/**/*.jpg
+/tools/inspection-lite/**/*.jpeg
+/tools/power-sampling/**/*.csv
+/tools/sensor-report/**/*.json
+
+# 音频分析图、字体对比图和试听文件
+/tools/audio-analysis/**/0[1-4]_*.png
+/tools/audio-analysis/**/band_energy.csv
+/tools/audio-analysis/**/spectrum_peaks.csv
+/tools/audio-analysis/**/report.txt
+/tools/font-preview/**/font-preview*.png
+/tools/font-preview/**/font-preview*.json
+/tools/music-preview/**/*.html
+/tools/music-preview/**/*.htm
+/tools/voice-preview/**/*.wav
+
+# 开孔图、剖面图和模型
+/tools/case-cad/output/
+/tools/case-cad/**/K80pro_back_cutout_concept_v1*
+/tools/case-cad/**/cad_verification_report.json
+/tools/mesh-section/**/report.json
+/tools/mesh-section/**/[0-9]*_[XYZ].png
+/tools/modeling/**/*.blend
+/tools/modeling/**/*.blend1
+/tools/modeling/**/*.glb
+/tools/modeling/**/*.png

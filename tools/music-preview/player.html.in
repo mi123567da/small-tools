@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>{{title}}</title>
+<style>
+* { box-sizing: border-box }
+body {
+  margin: 0; color: #182f2f; background: #f4f3ed;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+main { width: min(100% - 40px, 980px); margin: clamp(30px, 10vh, 110px) auto }
+h1, h2, p { margin: 0; overflow-wrap: anywhere }
+h1 { margin: 8px 0 28px; font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.2 }
+h2 { font-size: 1.25rem }
+button, select { font: inherit; color: inherit; cursor: pointer; min-height: 44px }
+button:disabled { cursor: default; opacity: .5 }
+:focus-visible, .wave:focus-within { outline: 3px solid #df711d; outline-offset: 2px }
+.kicker, .sub { font-size: .88rem; letter-spacing: .08em; font-weight: 600 }
+.kicker { display: flex; align-items: center; gap: 10px; color: #35615b }
+.kicker svg { color: #c6571a }
+.layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; align-items: start }
+section { min-width: 0; border-radius: 22px; padding: clamp(18px, 3vw, 30px) }
+.deck { background: #173e3b; color: #fff }
+.sub { color: #b6d9cf }
+#current { font-size: clamp(1.25rem, 3.4vw, 1.7rem); margin: 6px 0 24px }
+.wave { position: relative; height: 120px; margin: 0 0 14px }
+canvas, .wave input { width: 100%; height: 100%; display: block }
+.wave input { margin: 0; position: absolute; inset: 0; opacity: 0; cursor: pointer }
+.wave input:disabled { cursor: default }
+audio { width: 100%; height: 48px; display: block }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px }
+.actions > * {
+  background: transparent; border: 1px solid #709a92; border-radius: 12px;
+  padding: 6px 12px; font-size: .92rem;
+}
+.actions select { margin-left: auto; color-scheme: dark; background: #173e3b }
+.actions button:enabled:hover { background: #2e5d55 }
+#status { color: #c1e0d7; font-size: .84rem; margin-top: 16px }
+.queue { background: #fff; border: 1px solid #dedfd6 }
+ol {
+  list-style: none; margin: 14px -8px 0; padding: 4px;
+  overflow: auto; max-height: min(55vh, 420px);
+}
+.track {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 14px;
+  width: 100%; align-items: center; padding: 16px 12px;
+  background: none; text-align: left; border: none; border-radius: 12px;
+}
+.track:hover { background: #f3f6f4 }
+.track[aria-current] { background: #e0f2e9; color: #105d49 }
+.name { font-weight: 650; overflow-wrap: anywhere }
+.num, .format { font-size: .82rem; font-variant-numeric: tabular-nums; color: #576960 }
+.track[aria-current] .num { color: #105d49; font-weight: 800 }
+@media (max-width: 740px) {
+  main { width: min(100% - 24px, 540px); margin: 26px auto }
+  h1 { margin-bottom: 20px }
+  .layout { grid-template-columns: 1fr; gap: 14px }
+  .actions > * { padding: 6px 8px; flex-grow: 1 }
+  .wave { height: 90px }
+  ol { max-height: none }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 9v6M7 5v14M12 2v20M17 7v10M22 10v4" fill="none"
+              stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+      离线试听 · 共 {{count}} 首
+    </p>
+    <h1>{{title}}</h1>
+  </header>
+  <noscript>请启用 JavaScript 后重新打开本页。</noscript>
+  <div class="layout">
+    <section class="deck" aria-label="播放器">
+      <p class="sub" id="position"></p>
+      <h2 id="current" aria-live="polite"></h2>
+      <div class="wave">
+        <canvas width="1504" height="248" aria-hidden="true"></canvas>
+        <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="播放进度">
+      </div>
+      <audio controls preload="metadata" aria-labelledby="current"></audio>
+      <div class="actions">
+        <button id="prev" type="button">上一首</button>
+        <button id="next" type="button">下一首</button>
+        <select id="mode" aria-label="播放方式">
+          <option value="sequence">顺序播放</option>
+          <option value="once">只听一首</option>
+          <option value="repeat">单曲循环</option>
+        </select>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+    <section class="queue" aria-labelledby="playlist">
+      <h2 id="playlist">曲目</h2>
+      <ol>
+<!-- TRACKS -->
+      </ol>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const tracks = Array.from(document.querySelectorAll(".track"));
+const player = $("audio");
+const seek = $("#seek");
+const mode = $("#mode");
+const statusLine = $("#status");
+const canvas = $("canvas");
+const pen = canvas.getContext("2d");
+const bars = 188;
+let current = -1;
+let generation = 0;
+let pending = Promise.resolve();
+
+// 把各声道的能量分成 188 段，短片段也至少取一帧。
+function amplitudes(buffer) {
+  const channels = Array.from({length: buffer.numberOfChannels}, (_, i) => buffer.getChannelData(i));
+  const rms = Array.from({length: bars}, (_, i) => {
+    const start = Math.floor(i * buffer.length / bars);
+    const end = Math.max(start + 1, Math.floor((i + 1) * buffer.length / bars));
+    let energy = 0;
+    for (const samples of channels) {
+      for (let j = start; j < end; j++) energy += samples[j] ** 2;
+    }
+    return Math.sqrt(energy / ((end - start) * channels.length));
+  });
+  const reference = [...rms].sort((a, b) => a - b)[Math.floor(bars * .98)] || 1e-9;
+  return rms.map(value => Math.min(122, 12 + 98 * (value / reference) ** .74));
+}
+
+async function analyze(track) {
+  const src = track.dataset.src;
+  const content = src.slice(src.indexOf(",") + 1);
+  let bytes;
+  if (Uint8Array.fromBase64) {
+    bytes = Uint8Array.fromBase64(content);
+  } else {
+    const raw = atob(content);
+    bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  }
+  const ctx = new OfflineAudioContext(1, 1, 22050);
+  track.heights = amplitudes(await ctx.decodeAudioData(bytes.buffer));
+}
+
+function paint() {
+  const heights = tracks[current].heights;
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < bars; i++) {
+    const height = heights ? heights[i] : 5;
+    pen.fillStyle = i < bars * seek.value / seek.max ? "#ffb570" : "#8ec8b9";
+    pen.fillRect(i * 8 + 1, 124 - height, 5, 2 * height);
+  }
+}
+
+function clock(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+function progress() {
+  if (seek.disabled) return;
+  seek.value = Math.round(seek.max * player.currentTime / player.duration);
+  seek.setAttribute("aria-valuetext", clock(player.currentTime) + " / " + clock(player.duration));
+  paint();
+}
+
+function selectTrack(index, start = true) {
+  const ticket = ++generation;
+  if (current >= 0) tracks[current].removeAttribute("aria-current");
+  current = index;
+  const track = tracks[index];
+  track.setAttribute("aria-current", "true");
+  const list = $("ol");
+  if (list.scrollHeight > list.clientHeight) {
+    const row = track.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    if (row.top < box.top) list.scrollTop += row.top - box.top;
+    if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+  }
+  $("#position").textContent = "第 " + (index + 1) + " 首 · " + track.querySelector(".format").textContent;
+  $("#current").textContent = track.querySelector(".name").textContent;
+  seek.disabled = true;
+  seek.value = 0;
+  seek.removeAttribute("aria-valuetext");
+  paint();
+  statusLine.textContent = "正在载入音频…";
+  player.onloadedmetadata = () => {
+    if (!Number.isFinite(player.duration) || player.duration <= 0) {
+      statusLine.textContent = "无法读取时长，请使用播放器控件。";
+      return;
+    }
+    seek.disabled = false;
+    progress();
+    if (player.duration > 600 || !window.OfflineAudioContext) {
+      statusLine.textContent = "已跳过波形分析，仍可拖动进度条。";
+      return;
+    }
+    statusLine.textContent = "可拖动波形定位，点击曲目从头播放。";
+    // 串行解码，快速切歌时跳过过期任务，只缓存柱高。
+    pending = pending.then(async () => {
+      if (ticket !== generation || track.heights) return;
+      try {
+        await analyze(track);
+        if (ticket === generation) paint();
+      } catch {
+        if (ticket === generation && !player.error) {
+          statusLine.textContent = "未能生成波形，仍可使用播放控件。";
+        }
+      }
+    });
+  };
+  player.onerror = () => {
+    seek.disabled = true;
+    statusLine.textContent = "音频损坏或浏览器不支持此格式，请切换曲目或转为 PCM WAV。";
+  };
+  player.src = track.dataset.src;
+  if (start) player.play().catch(error => {
+    if (ticket === generation && !player.error && error.name !== "AbortError") {
+      statusLine.textContent = "请使用播放器的播放按钮开始试听。";
+    }
+  });
+}
+
+tracks.forEach((track, i) => track.addEventListener("click", () => selectTrack(i)));
+$("#prev").disabled = $("#next").disabled = tracks.length === 1;
+$("#prev").onclick = () => selectTrack((current + tracks.length - 1) % tracks.length);
+$("#next").onclick = () => selectTrack((current + 1) % tracks.length);
+mode.onchange = () => { player.loop = mode.value === "repeat"; };
+player.onended = () => {
+  if (mode.value === "sequence" && current + 1 < tracks.length) selectTrack(current + 1);
+};
+player.ontimeupdate = progress;
+seek.oninput = () => {
+  player.currentTime = player.duration * seek.value / seek.max;
+  progress();
+};
+selectTrack(0, false);
+</script>
+</body>
+</html>
