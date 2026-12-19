@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'none'; media-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#071428">
+  <title>夜班道岔 · 雪谷铁路</title>
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <svg class="sprites" aria-hidden="true">
+    <defs>
+      <symbol id="logo" viewBox="0 0 60 48">
+        <g fill="currentColor">
+          <path d="M10 15h24v4H10zm3 5h18v13H13zm20 2h13q4 0 4 5v6H33zM39 14h10l-2 7h-6zM8 34h44l4 5H8zM3 23h8v2H3zm-2 6h10v2H1z"/>
+          <path d="M15 10q-5-3-3-6 3-5 13-2 6-3 10 2 8-1 10 8h-4q-3-4-8-3-6 4-9 0-5 3-9 1Z"/>
+          <circle cx="19" cy="40" r="6"/><circle cx="34" cy="40" r="6"/><circle cx="47" cy="40" r="5"/>
+        </g>
+        <path d="M17 23h9v7h-9Z" fill="#09172f"/>
+        <g fill="#09172f"><circle cx="19" cy="40" r="2.5"/><circle cx="34" cy="40" r="2.5"/><circle cx="47" cy="40" r="2"/></g>
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14m10-14v14"/></symbol>
+      <symbol id="restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.8 7M3 4v6h6"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+      <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+      <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.1 9a3 3 0 0 1 6 0c0 2.6-3.1 2.5-3.1 4.5m0 3.2v.1"/></symbol>
+      <symbol id="audible" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5"/></symbol>
+      <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="hint" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zm1 4h4M10 9l2 2 2-2m-2 2v5"/></symbol>
+      <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4q4-3 8-1t8 0v11q-4 2-8 0t-8 1"/></symbol>
+      <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+      <symbol id="done" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3"/></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v1"/></symbol>
+      <symbol id="badge" viewBox="0 0 24 24"><path d="m8 13-2 8 6-3 6 3-2-8"/><circle cx="12" cy="8" r="6.5"/><path d="m10 8 1.5 1.5L14 6.8"/></symbol>
+      <symbol id="alert" viewBox="0 0 24 24"><path d="M10 4q2-3 4 0l8 14q1 3-2 3H4q-3 0-2-3zm2 5v4m0 4v.1"/></symbol>
+      <symbol id="route" viewBox="0 0 24 24"><path d="M2 12h7l7-7h6m-13 7 7 7h6"/></symbol>
+      <symbol id="leaf" viewBox="0 0 24 24"><path d="M12 1l3 6 2-2v6l5-3-1 4 2 1-6 4 1 2-5-1v4h-2v-4l-5 1 1-2-6-4 2-1-1-4 5 3V5l2 2z"/></symbol>
+      <symbol id="tree" viewBox="0 0 24 24"><path d="m12 1 7 9h-3l5 7h-7v4h-4v-4H3l5-7H5z"/></symbol>
+      <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 3.1 6.6 7.4 1.1-5.3 5.1 1.3 7.3-6.5-3.4-6.5 3.4 1.3-7.3-5.3-5.1 7.4-1.1z"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M15 2C-1 2-1 22 13 22q8 0 9-9C14 19 7 8 15 2m3 1 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
+    </defs>
+  </svg>
+  <main id="app">
+    <section id="scene" aria-label="调度区">
+      <div id="board">
+        <canvas id="landscape" aria-hidden="true"></canvas>
+        <canvas id="motion" aria-label="列车从左向右行驶，切换金色道岔让列车到达相同徽章的车站"></canvas>
+        <div id="points"></div>
+      </div>
+      <header>
+        <h1><svg aria-hidden="true"><use href="#logo"/></svg>夜班道岔</h1>
+        <div class="divider"></div>
+        <button id="levels" class="glass" title="选择关卡" aria-label="选择关卡" aria-haspopup="dialog">
+          <span id="number"></span><strong id="levelName"></strong><svg class="i"><use href="#down"/></svg>
+        </button>
+        <div class="spacer"></div>
+        <div id="meters" hidden>
+          <svg class="i"><use href="#clock"/></svg><time>00:00</time>
+          <span></span><svg class="i"><use href="#route"/></svg><b id="moves"></b>
+        </div>
+        <nav aria-label="设置">
+          <button id="audio" class="glass"></button>
+          <button id="guide" class="glass" title="玩法说明" aria-label="玩法说明" aria-haspopup="dialog"><svg class="i"><use href="#help"/></svg></button>
+          <button id="full" class="glass"></button>
+        </nav>
+      </header>
+      <div id="watch" aria-label="即将过岔"></div>
+      <div id="pocket" aria-label="快捷道岔"></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="tip" hidden><svg class="i"><use href="#hint"/></svg><span id="hintText"></span><button id="hideTip" aria-label="关闭提示"><svg class="i"><use href="#x"/></svg></button></div>
+    </section>
+    <footer>
+      <div id="progress">
+        <div class="caption"><svg class="i"><use href="#flag"/></svg>安全到站</div>
+        <div class="numbers"><b id="count">0</b><em>/</em><span id="total">3</span><small>列</small></div>
+      </div>
+      <div class="rule"></div>
+      <section id="queue" aria-labelledby="departures">
+        <div class="caption" id="departures"><svg class="i"><use href="#clock"/></svg>发车顺序<span id="pending"></span></div>
+        <div id="strip"></div>
+      </section>
+      <div id="controls">
+        <button id="retry" class="control" title="重试 (R)" aria-label="重试"><svg class="i"><use href="#restart"/></svg></button>
+        <button id="speed" class="control" title="切换速度">1×</button>
+        <button class="primary" id="go"></button>
+      </div>
+    </footer>
+    <dialog id="panel" aria-labelledby="dialogTitle"></dialog>
+    <div class="sr" id="announcer" role="status"></div>
+  </main>
+  <script>/*ENGINE*/</script>
+  <script>/*ART*/</script>
+  <script>/*UI*/</script>
+</body>
+</html>

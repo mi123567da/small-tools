@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>清灰交付单</title>
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols">
+<defs>
+<symbol id="i-brand" viewBox="0 0 40 40">
+ <rect width="40" height="40" rx="11" fill="currentColor" stroke="none"/>
+ <g fill="white" stroke="none"><path id="blade" d="M18 15.3Q12 10 17 5.5C21 4.6 25 5.8 27.5 7.7Q22.5 8 22 15.4A5 5 0 0 0 18 15.3Z"/>
+ <use href="#blade" transform="rotate(60 20 20)"/><use href="#blade" transform="rotate(120 20 20)"/><use href="#blade" transform="rotate(180 20 20)"/><use href="#blade" transform="rotate(240 20 20)"/><use href="#blade" transform="rotate(300 20 20)"/>
+ <circle cx="20" cy="20" r="3"/></g>
+</symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M4 9l8 8 8-8"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zM13 3v6h6M9 13h6m-6 4h5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="M3 17l4-3.5 3.5 3L16 11l5 5"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 11.5h1"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M3.7 5.5 12 2l8.3 3.5V11c0 5-3.2 8-8.3 11-5-3-8.3-6-8.3-11zM8.4 11.6l2.4 2.6 4.9-5"/></symbol>
+<symbol id="i-private" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 1 1 9 0v3M12 14v3"/></symbol>
+<symbol id="i-pc" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M4 16l-2 3v1h20v-1l-2-3M10 16h4"/></symbol>
+<symbol id="i-tasks" viewBox="0 0 24 24"><path d="M3 6l1.7 1.5L7.5 4m3.5 2h10M3 12l1.7 1.5L7.5 10m3.5 2h10M3 18l1.7 1.5L7.5 16m3.5 2h10"/></symbol>
+<symbol id="i-compare" viewBox="0 0 24 24"><path d="M9 4H5q-2 0-2 2v12q0 2 2 2h4M15 4h4q2 0 2 2v12q0 2-2 2h-4M12 2v20M3 16l4-5 2 2m6 1 2-3 4 5"/><circle cx="7" cy="8" r="1"/></symbol>
+<symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 4v16h18M6 14l4-5 4 3 7-8M16 4h5v5"/></symbol>
+<symbol id="i-notes" viewBox="0 0 24 24"><path d="M12 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-7M10 10l8-8 4 4-8 8-5 1zM16 4l4 4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+<symbol id="i-mobile" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.4"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M10 7v6m-3-3h6m-1 5.8L21 21" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="i-delete" viewBox="0 0 24 24"><path d="M3 6h18m-5 0V3H8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3Q12 12.5 12 14M12 17h.01"/></symbol>
+</defs>
+</svg>
+<header id="mast">
+  <div class="identity"><i data-i="brand"></i><h1>清灰交付单</h1><span class="local"><i data-i="shield"></i>本机离线</span></div>
+  <nav class="actions" aria-label="交付单操作">
+    <button id="new"><i data-i="new"></i>新建</button>
+    <button id="help" title="使用帮助" aria-label="使用帮助"><i data-i="help"></i></button>
+    <span class="sep"></span>
+    <div class="exports">
+      <button id="print"><i data-i="print"></i>打印</button>
+      <button id="pdf" class="outline"><i data-i="doc"></i>导出 PDF</button>
+      <button id="png" class="primary"><i data-i="image"></i>导出长图</button>
+    </div>
+  </nav>
+</header>
+<nav class="switch" aria-label="切换视图"><button id="edit-tab" aria-pressed="true">填写内容</button><button id="preview-tab" aria-pressed="false">交付预览</button></nav>
+<main id="desk" data-mobile="edit">
+  <form id="editor" autocomplete="off" spellcheck="false" novalidate>
+    <section>
+      <div class="section-head"><i data-i="pc"></i><h2>设备信息</h2><span class="dim">关闭前请先导出</span></div>
+      <div class="fields">
+        <label>电脑型号<input id="model" placeholder="请填写设备型号" maxlength="72"></label>
+        <div class="date-field"><span><label for="date">服务日期</label><button type="button" id="today" class="link">今天</button></span><input id="date" type="date" min="1900-01-01" max="2999-12-31"></div>
+        <label>服务方<input id="shop" placeholder="选填" maxlength="42"></label>
+        <label>服务单号<input id="ticket" placeholder="选填" maxlength="30"></label>
+      </div>
+      <details id="privacy">
+        <summary><i data-i="private"></i>序列号与联系方式<span id="privateStatus">默认隐藏</span><i data-i="down"></i></summary>
+        <div class="private-fields">
+          <p class="dim">两个字段独立控制。勾选后，该项会出现在预览、长图和打印版中。</p>
+          <div class="privacy-row"><label>序列号<input id="serial" placeholder="可留空" maxlength="64" autocomplete="off"></label><label class="toggle"><input type="checkbox" id="allowSerial">在单上显示</label></div>
+          <div class="privacy-row"><label>联系方式<input id="contact" placeholder="可留空" maxlength="80" autocomplete="off"></label><label class="toggle"><input type="checkbox" id="allowContact">在单上显示</label></div>
+        </div>
+      </details>
+    </section>
+    <section>
+      <div class="section-head"><i data-i="tasks"></i><h2>已完成项目</h2><span class="dim" id="doneCount"></span></div>
+      <div id="services"></div>
+      <details id="customDetails"><summary class="link"><i data-i="new"></i>补充其他项目</summary>
+        <textarea id="custom" rows="3" aria-label="补充其他项目" placeholder="每行填写一个已完成的项目" maxlength="280"></textarea>
+      </details>
+    </section>
+    <section>
+      <div class="section-head"><i data-i="compare"></i><h2>清灰前后照片</h2><button id="addPair" type="button" class="link"><i data-i="new"></i>添加一组</button></div>
+      <p class="dim desc">每组可只放一张。请用“遮挡”盖住机身标签、电话等信息。</p>
+      <div id="photos"></div>
+      <p class="dim desc small">仅在本机读取 JPG、PNG、WebP，单张不超过 25 MB，最多 4 组。</p>
+    </section>
+    <section>
+      <div class="section-head"><i data-i="stats"></i><h2>实测数据</h2><button id="addRow" type="button" class="link"><i data-i="new"></i>添加一行</button></div>
+      <div class="measurement head"><span>项目</span><span>单位</span><span>清灰前</span><span>清灰后</span></div>
+      <div id="rows"></div>
+      <p class="dim desc small">按实测值填写。前后都留空时省略该行，单侧留空显示“未测”。</p>
+      <label>测试条件<input id="conditions" placeholder="室温、运行模式、负载和测试时长等" maxlength="180"></label>
+    </section>
+    <section>
+      <div class="section-head"><i data-i="notes"></i><h2>注意事项</h2><span class="dim" id="noteCount"></span></div>
+      <textarea id="notes" aria-label="注意事项" maxlength="720" rows="5" placeholder="可记录交付时的提醒、未处理事项和后续安排。"></textarea>
+      <p class="dim desc">导出前请检查自由文本和照片。工具无法识别所有个人信息。</p>
+    </section>
+  </form>
+  <aside id="proof" aria-label="交付单预览">
+    <div class="proof-tools">
+      <div class="proof-title"><strong>实时预览</strong><span id="size"></span></div>
+      <div id="view"><button id="phone" aria-pressed="true"><i data-i="mobile"></i>手机长图</button><button id="paper" aria-pressed="false"><i data-i="doc"></i>A4 打印</button></div>
+      <button id="zoom" title="放大查看" aria-label="放大查看"><i data-i="zoom"></i></button>
+    </div>
+    <div id="privacyInfo" role="status" hidden></div>
+    <div id="scroll"><div id="preview" class="sheets"></div><div class="proof-foot" id="proofFoot"></div></div>
+  </aside>
+</main>
+<dialog id="maskDialog" aria-labelledby="maskTitle">
+  <div class="dlg-head"><h2 id="maskTitle">遮挡照片信息</h2><button aria-label="取消遮挡" data-close><i data-i="x"></i></button></div>
+  <p>按住并拖出矩形，可多次遮挡。保存后，当前照片只保留遮挡后的画面。</p>
+  <div class="drawarea"><canvas id="maskCanvas"></canvas></div>
+  <div class="dlg-foot"><button id="undo" class="outline">撤销一处</button><span class="grow"></span><button data-close>取消</button><button id="applyMask" class="primary">保存遮挡</button></div>
+</dialog>
+<dialog id="large" aria-labelledby="largeTitle">
+  <div class="dlg-head"><h2 id="largeTitle">放大查看</h2><button aria-label="关闭放大预览" data-close><i data-i="x"></i></button></div>
+  <div class="sheets" id="bigPreview"></div>
+</dialog>
+<dialog id="notice" aria-labelledby="noticeTitle">
+  <div class="dlg-head"><h2 id="noticeTitle"></h2><button data-close aria-label="关闭提示"><i data-i="x"></i></button></div>
+  <p id="noticeText"></p>
+  <div class="dlg-foot"><span class="grow"></span><button data-close id="cancel">取消</button><button id="confirm" class="primary">知道了</button></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<div id="printOnly" aria-hidden="true"></div>
+<noscript>请在启用 JavaScript 的本机浏览器中打开此文件。</noscript>
+<script>
+'use strict';
+/*APP*/
+</script>
+</body>
+</html>

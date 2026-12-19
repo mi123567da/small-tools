@@ -1,8 +1,8 @@
 # 日常小工具
 
-点工具名查看用法。想先看看效果，可以[试试两个不改系统设置的例子](#先试一次)。
+这里有 33 个项目，包括一款铁路调度小游戏。点名称查看用法，也可以[先试两个不改系统设置的例子](#先试一次)。
 
-[屏幕和输入](#屏幕和输入) · [功耗和硬件](#功耗和硬件) · [文件和记录](#文件和记录) · [图片和音频](#图片和音频) · [建模和计算](#建模和计算)
+[屏幕和输入](#屏幕和输入) · [功耗和硬件](#功耗和硬件) · [文件和记录](#文件和记录) · [图片和音频](#图片和音频) · [视频剪辑和检查](#视频剪辑和检查) · [建模和计算](#建模和计算) · [算法和小游戏](#算法和小游戏)
 
 ## 屏幕和输入
 
@@ -22,6 +22,7 @@
 | 比较待机和播放视频时的电池耗电情况 | [电池功耗记录](tools/battery-monitor/README.md) | Windows，脚本用 PowerShell 5.1 或 7，窗口版用 Python 3.8 及以上（含 Tk） |
 | 定时记录 CPU 占用率和封装功耗，导出 CSV | [功耗采样](tools/power-sampling/README.md) | Windows，PowerShell 5.1 或 7 |
 | 汇总传感器峰值，找出连续高负载时段 | [传感器日志汇总](tools/sensor-report/README.md) | Python 3.10 及以上，CSV 前两列为日期和时间 |
+| 对比两份散热日志，查看相近负载下的温差 | [温尺](tools/thermal-log/README.md) | 新版 Edge 或 Chrome |
 | 对比两份旧版验机记录，导出 JPG 或 HTML | [轻量验机记录对比](tools/inspection-lite/README.md) | 64 位 Windows，.NET Framework 4.8 及以上 |
 | 切换性能模式，开启或关闭风扇增强 | [控制中心模式与风扇](tools/mode-switch/README.md) | Windows，兼容的机械革命控制中心，.NET Framework 4.x |
 
@@ -32,6 +33,7 @@
 | 找出文件夹里占空间最多的子目录和文件 | [目录空间盘点](tools/disk-usage/README.md) | Python 3.10 及以上 |
 | 预览移动文件夹后开始菜单里的固定项 | [Start11 固定项预览](tools/desktop-organizer/README.md) | Windows PowerShell 5.1 或 PowerShell 7 |
 | 记下每天的体重，查看曲线和 7 日均值 | [体重记录](tools/daily-weight/README.md) | Windows，PowerShell，.NET Framework 4.8 编译器 |
+| 把清灰前后的照片和实测数据排成交付单，导出长图或 PDF | [清灰交付单](tools/service-sheet/README.md) | 新版 Edge 或 Chrome |
 | 给当前 Codex 会话改名 | [会话改名](tools/session-utils/README.md) | Windows，Python 3.10 及以上，Codex 支持 `app-server proxy` |
 | 查找 Markdown 清单漏列的目录和缺失的附件 | [目录完整性检查](tools/handover-check/README.md) | Windows，PowerShell 5.1 或 7 |
 
@@ -41,9 +43,17 @@
 | --- | --- | --- |
 | 修补照片上的划痕或视频里的小块瑕疵 | [图片与视频局部修复](tools/image-repair/README.md) | Windows，Python 3.12（含 Tk），处理视频还需 FFmpeg |
 | 查看录音的电平、频谱和疑似削波点 | [音频分析](tools/audio-analysis/README.md) | 推荐 Python 3.12，依赖见 `requirements.txt` |
+| 对齐两版录音，切换试听或做 ABX 盲测 | [声鉴](tools/audio-compare/README.md) | Chrome 或 Edge |
 | 把多段本地音频打包成一个离线试听网页 | [音乐试听页](tools/music-preview/README.md) | Python 3.8 及以上，启用 JavaScript 的浏览器 |
 | 查日志，确认音频重连后有没有恢复数据提交 | [音频重连事件回放](tools/audio-replay/README.md) | Python 3.11 及以上 |
 | 把一段文字合成为 WAV，试听系统语音 | [本地语音试听](tools/voice-preview/README.md) | 推荐 Windows PowerShell 5.1，需安装对应语言的语音 |
+
+## 视频剪辑和检查
+
+| 想做什么 | 工具和用法 | 系统要求 |
+| --- | --- | --- |
+| 从本地视频中选片段，调整取景和顺序，导出竖屏 MP4 | [镜格（Clip Desk）](tools/clip-desk/README.md) | Python 3.10 及以上、FFmpeg 和 FFprobe，浏览器需支持 H.264/AAC |
+| 找出疑似黑帧、长静帧和长静音的片段，逐段复核 | [片检](tools/video-check/README.md) | 64 位 Windows，.NET 8 SDK、FFmpeg 和 FFprobe，回放需 FFplay |
 
 ## 建模和计算
 
@@ -53,7 +63,14 @@
 | 生成提灯、收音机等模型，练习调整造型 | [Blender 建模练习](tools/modeling/README.md) | Blender 4.5，含 glTF 2.0 导出器和 Cycles |
 | 检查 STL 网格缺口，导出指定位置的剖面图 | [STL 网格分析与剖面](tools/mesh-section/README.md) | Python 3.10 及以上，NumPy，绘图需 Matplotlib |
 | 输入复数算式，查看四则运算结果 | [复数计算器](tools/complex-calculator/README.md) | Windows，Visual Studio 2019 或 2022，C++ 桌面开发组件和 Windows SDK |
+
+## 算法和小游戏
+
+| 想做什么 | 工具和用法 | 系统要求 |
+| --- | --- | --- |
 | 用盘子演示栈的「后进先出」 | [栈的原理](tools/stack-demo/README.md) | 启用 JavaScript 的现代浏览器 |
+| 在图上逐步观察广度优先搜索、深度优先搜索和最短路径算法 | [图巡](tools/graph-walk/README.md) | Chrome 或 Edge |
+| 在雪夜车站切换道岔，把列车送到对应站台 | [夜班道岔](tools/night-shift/README.md) | 新版 Chrome 或 Edge，建议横屏 |
 
 ## 先试一次
 
@@ -99,5 +116,8 @@
 - **电池功耗记录**的窗口一打开就开始写 CSV。文件默认保存在 `功耗记录` 文件夹，表头可能包含设备信息。
 - **图片和视频**的修复结果另存到原文件旁的 `成品` 目录。视频会重新编码，不保留字幕和附加视频流。
 - **音乐试听页**把完整音频和原始元数据嵌入 HTML。分享网页时，接收者也会拿到音频和曲名。
+- **清灰交付单**里的照片不会自动打码。导出前请在预览里检查序列号、联系方式和照片中的个人信息。
+- **声鉴**的盲测结果和**片检**的报告都包含原文件名。分享前请检查文件名里是否有客户姓名或项目名称。
+- **镜格**的工作目录保留原片副本、未遮挡的缩略图和草稿，镜头清单含源文件名。分享成片前，除了画面和声音，也请检查章节标题。
 
 分享截图、日志或报告前，先检查文件名和设备标识里有没有个人信息。传感器日志汇总可用 `--hide-names` 隐藏列名，采样时间和统计值仍会保留。

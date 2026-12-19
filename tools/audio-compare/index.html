@@ -1,0 +1,1752 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'">
+<title>声鉴 · A/B 对比与 ABX 盲测</title>
+<style>:root {
+  color-scheme: dark;
+  --bg: #101214;
+  --panel: #1b1e21;
+  --field: #131618;
+  --low: #121517;
+  --lift: #25292d;
+  --line: #32363a;
+  --soft: #40464c;
+  --text: #f0f3f4;
+  --muted: #a1a9af;
+  --dim: #858e96;
+  --acid: #d1f875;
+  --ink: #161c11;
+  --a: #5ce1ce;
+  --b: #ff9e75;
+  --alert: #ffaf8c;
+  --mono: "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
+  --sans: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --step: clamp(17px, 1.8vw, 26px);
+  --label: clamp(214px, 19vw, 256px);
+  --ruler: 34px;
+  --row: clamp(104px, 14.4vh, 150px);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--bg); }
+body, h1, h2, h3, p { margin: 0; }
+body { font: 14px/1.55 var(--sans); color: var(--text); }
+button, input, select { color: inherit; font: inherit; margin: 0; border: 0; background: transparent; min-width: 0; }
+button, select { cursor: pointer; }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 13px; border-radius: 8px; height: 38px; white-space: nowrap;
+  font-weight: 500; transition: color .13s, background-color .13s, border-color .13s;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):hover { background: var(--lift); color: var(--text); }
+button:not(:disabled):active { transform: translateY(1px); }
+:disabled { opacity: .38; cursor: default; }
+:focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
+input { font-family: var(--mono); }
+input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+input[type=range] { height: 24px; cursor: pointer; appearance: none; border-radius: 5px; }
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 3px; background: linear-gradient(to right, var(--accent, var(--text)) 0 var(--level), var(--soft) var(--level) 100%);
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; margin-top: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent, var(--text));
+}
+input[type=range]::-moz-range-track { background: var(--soft); height: 4px; }
+input[type=range]::-moz-range-thumb { border: 0; background: var(--text); width: 12px; height: 12px; border-radius: 50%; }
+input[type=range]::-moz-range-progress { background: var(--text); height: 4px; }
+select { appearance: auto; background: var(--field); border: 1px solid var(--soft); border-radius: 8px; padding: 0 10px; height: 42px; }
+select:hover { border-color: var(--muted); }
+i[data-icon] { display: inline-grid; place-items: center; flex-shrink: 0; }
+i svg { width: 18px; height: 18px; }
+h2 { font-size: 16px; font-weight: 650; letter-spacing: .02em; }
+.title, .sectionHead, .inline, .toolbar, nav, header, .brand, .tools, .range, .zoom, .track, .transport, .controls, .time, .volume, .caption, .stepper, footer, #hints, .modalHead {
+  display: flex; align-items: center;
+}
+header, .toolbar, .sectionHead, .caption, footer, .modalHead { justify-content: space-between; }
+.workspace { margin: 0 auto; max-width: 1344px; padding: clamp(22px, 4vh, 52px) clamp(20px, 4vw, 60px) 18px; }
+header { margin-bottom: clamp(19px, 3.6vh, 40px); gap: 16px; }
+.brand { gap: 12px; }
+.brand svg { width: 38px; color: var(--acid); }
+h1 { font-size: 24px; font-weight: 750; letter-spacing: .08em; }
+.subtitle { margin-left: 5px; padding-left: 18px; border-left: 1px solid var(--soft); line-height: 17px; color: var(--muted); font-size: 14px; letter-spacing: .06em; }
+nav { gap: 5px; }
+.ghost, .icon { color: var(--muted); }
+.icon { width: 36px; height: 36px; padding: 0; flex-shrink: 0; }
+.import, .normal { background: var(--lift); border: 1px solid var(--soft); }
+.import { margin-left: 8px; padding-inline: 16px; }
+button.import:hover:not(:disabled), button.normal:hover:not(:disabled), button.small:not(.ghost):hover:not(:disabled) { border-color: var(--muted); background: var(--line); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.editor { overflow: hidden; }
+.toolbar { padding: 0 var(--step); min-height: 66px; gap: 16px; }
+.title { gap: 10px; }
+.title > i { color: var(--muted); }
+.title > i svg { width: 20px; height: 20px; }
+.tag { color: var(--muted); font-size: 11px; font-weight: 500; background: var(--lift); padding: 3px 8px; border-radius: 5px; letter-spacing: .05em; }
+.tools { gap: 12px; }
+.range { color: var(--muted); gap: 9px; font-size: 13px; }
+.range input { background: var(--field); border: 1px solid var(--line); border-radius: 6px; width: 81px; height: 31px; padding: 0 6px; text-align: center; color: var(--text); font-size: 14px; }
+.range input:hover:not(:disabled), .stepper:focus-within { border-color: var(--muted); }
+.small { font-size: 13px; height: 31px; padding-inline: 11px; border-radius: 6px; gap: 6px; }
+.small:not(.ghost) { border: 1px solid var(--soft); background: var(--lift); }
+.small i svg, .trackhint svg { width: 15px; height: 15px; }
+.zoom { border-left: 1px solid var(--soft); padding-left: 10px; height: 22px; gap: 2px; }
+.zoom .icon { height: 32px; width: 32px; }
+.timeline { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); background: var(--low); border-block: 1px solid var(--line); }
+.tracklist { border-right: 1px solid var(--line); }
+.trackhint { height: var(--ruler); padding: 0 18px; color: var(--dim); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.trackA { --track: var(--a); }
+.trackB { --track: var(--b); }
+.track { border-top: 1px solid var(--line); height: var(--row); padding: 0 11px 0 18px; gap: 12px; position: relative; background: var(--field); }
+.track.active { background: color-mix(in srgb, var(--track) 5%, var(--field)); }
+.track.active::before { content: ""; position: absolute; left: 0; width: 3px; background: var(--track); height: 58%; border-radius: 0 3px 3px 0; }
+.trackChoice { color: var(--track); background: color-mix(in srgb, var(--track) 11%, transparent); font: 700 20px var(--mono); width: 38px; height: 40px; flex-shrink: 0; }
+.trackChoice:hover:not(:disabled) { color: var(--ink); background: var(--track); }
+.trackName { flex: 1; min-width: 0; }
+.trackName strong, .trackName span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
+.trackName strong { font-weight: 600; font-size: 14px; }
+.trackName span { font-size: 12px; margin-top: 5px; color: var(--muted); }
+.replace { width: 30px; }
+.canvasArea { position: relative; min-width: 0; touch-action: none; user-select: none; cursor: crosshair; overflow: hidden; }
+.canvasArea:focus-visible { outline-offset: -2px; }
+canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none; }
+#cursor { position: absolute; top: 0; height: 100%; width: 1px; background: var(--text); pointer-events: none; box-shadow: 0 0 3px #0009; }
+#cursor::after { content: ""; position: absolute; left: -5px; width: 11px; height: 10px; background: var(--text); clip-path: polygon(0 0,100% 0,100% 45%,50% 100%,0 45%); }
+#dropHint { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: var(--acid); background: #0f1615e6; border: 2px dashed var(--acid); pointer-events: none; }
+#scroller { background: var(--field); padding: 0 16px 0 var(--label); border-bottom: 1px solid var(--line); }
+#pan { display: block; width: 100%; --accent: var(--muted); --level: 0%; }
+.transport { padding: 19px var(--step); gap: 16px; display: grid; grid-template-columns: 1fr auto 1fr; }
+.controls { gap: 10px; }
+.play { width: 50px; height: 50px; border-radius: 50%; padding: 0; background: var(--acid); color: var(--ink); flex-shrink: 0; }
+.play:hover:not(:disabled), .primary:hover:not(:disabled) { color: var(--ink); background: #e0ff9d; }
+.play svg { width: 23px; height: 23px; }
+#home svg, #loop svg { width: 20px; height: 20px; }
+#loop[aria-pressed=true] { color: var(--acid); background: #d1f87513; }
+.time { gap: 9px; margin-left: 9px; align-items: baseline; font: 600 20px var(--mono); font-variant-numeric: tabular-nums; }
+#endTime { font-size: 13px; font-weight: 400; color: var(--dim); white-space: nowrap; }
+.switcher { display: flex; align-items: stretch; gap: 5px; padding: 5px; border-radius: 12px; background: var(--low); border: 1px solid var(--line); }
+.switcher button { height: 42px; min-width: clamp(68px, 6.3vw, 92px); font: bold 21px var(--mono); color: var(--track); gap: 5px; }
+#sideA { --track: var(--a); }
+#sideB { --track: var(--b); }
+#sideX { --track: var(--acid); }
+#sideX:disabled { --track: var(--muted); opacity: .59; }
+#sideX svg { width: 13px; height: 13px; }
+.switcher button[aria-pressed=true], .switcher button[aria-pressed=true]:hover:not(:disabled) { color: var(--ink); background: var(--track); }
+.volume { justify-content: flex-end; gap: 8px; }
+#volume { width: clamp(90px, 10vw, 148px); }
+#volumeValue { width: 44px; text-align: right; font: 15px var(--mono); color: var(--muted); }
+.lower { display: grid; grid-template-columns: minmax(0, 1.76fr) minmax(315px, 1fr); gap: 18px; margin-top: 18px; }
+.calibration { display: grid; grid-template-columns: 1fr 1fr; padding: 21px 0; }
+.alignment, .loudness { padding: 0 var(--step); min-width: 0; }
+.alignment { border-right: 1px solid var(--line); }
+.blind { padding: 21px var(--step); }
+.sectionHead { height: 31px; gap: 6px; }
+.stepper, .meters { margin: 18px 0 14px; height: 46px; }
+.stepper { background: var(--field); border: 1px solid var(--line); border-radius: 9px; justify-content: space-between; padding: 4px; gap: 4px; }
+.stepper label { font: bold 15px var(--mono); color: var(--b); padding-left: 5px; }
+.stepper input { text-align: center; font: 600 20px var(--mono); width: 108px; }
+.stepper span { color: var(--muted); font: 14px var(--mono); padding-right: 5px; }
+.stepper .icon { background: var(--lift); color: var(--text); width: 34px; height: 34px; border-radius: 6px; }
+.stepper .icon:hover:not(:disabled) { background: var(--soft); }
+.caption { color: var(--muted); min-height: 21px; font-size: 12.5px; gap: 8px; }
+.textBtn { color: var(--muted); font-size: inherit; padding: 0 3px; height: 21px; }
+#match { width: 39px; height: 22px; padding: 3px; border-radius: 15px; background: var(--soft); justify-content: flex-start; flex-shrink: 0; }
+#match span { width: 16px; height: 16px; background: var(--text); border-radius: 50%; transition: transform .16s; }
+#match[aria-checked=true] { background: var(--acid); }
+#match[aria-checked=true] span { background: var(--ink); transform: translateX(17px); }
+.meters { display: flex; flex-direction: column; justify-content: space-between; }
+.meter { display: flex; gap: 10px; align-items: center; font: 14px var(--mono); }
+.meter b { color: var(--track); }
+.meter > span { position: relative; flex: 1; height: 7px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.meter i, .meter em { position: absolute; height: 100%; inset: 0 auto 0 0; background: var(--track); border-radius: 2px; }
+.meter em { opacity: .3; }
+.meter output { width: 84px; text-align: right; font-size: 13px; }
+.blind .title i { color: var(--acid); }
+.blind p, .progress { margin: 17px 0; color: var(--muted); font-size: 14px; }
+#history, #finish { margin-right: -8px; }
+#historyCount:empty { display: none; }
+.inline { gap: 12px; }
+.inline button { flex: 1; }
+#rounds { min-width: 90px; }
+.primary, .normal, .answer { height: 42px; font-weight: 650; }
+.primary { background: var(--acid); color: var(--ink); }
+.primary i svg { width: 16px; }
+.progress { display: flex; align-items: center; gap: 12px; }
+.progress strong { font: 600 15px var(--mono); color: var(--text); }
+.progress div { display: flex; gap: 3px; flex: 1; }
+.progress i { height: 5px; flex: 1; border-radius: 2px; background: var(--soft); }
+.progress .done { background: var(--acid); }
+.progress .now { background: var(--text); }
+.answer { border: 1px solid color-mix(in srgb, var(--track) 32%, var(--line)); color: var(--track); background: color-mix(in srgb, var(--track) 7%, var(--low)); }
+.answer:not(:disabled):hover { color: var(--ink); background: var(--track); }
+#reveal { width: 100%; }
+#reveal kbd, .answer kbd { background: transparent; border-color: currentColor; color: inherit; }
+footer { margin: 20px 2px 0; gap: 14px; color: var(--dim); font-size: 12px; }
+#hints { gap: 22px; flex-wrap: wrap; }
+#hints span, .private { display: inline-flex; gap: 6px; align-items: center; }
+.private { white-space: nowrap; }
+.private svg { width: 15px; height: 15px; }
+kbd { display: inline-flex; align-items: center; justify-content: center; font: 12px var(--mono); min-width: 20px; border: 1px solid var(--line); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel); }
+#toast, #busy { padding: 12px 20px; color: var(--text); background: var(--lift); border: 1px solid var(--soft); box-shadow: 0 8px 32px #0005; border-radius: 10px; position: fixed; left: 50%; transform: translateX(-50%); z-index: 8; }
+#toast { bottom: 28px; width: max-content; max-width: 92vw; }
+#toast.error { color: var(--alert); }
+#busy { top: 43%; display: flex; align-items: center; gap: 12px; }
+#busy span { border-radius: 10px; width: 16px; height: 16px; border: 2px solid var(--acid); border-top-color: transparent; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+dialog { width: min(92vw, 570px); padding: 0; border-radius: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--soft); max-height: 88dvh; max-width: none; }
+dialog::backdrop { background: #050608b8; }
+.modalHead { position: sticky; top: 0; z-index: 2; padding: 15px 20px 15px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.modalBody { padding: 22px 24px; }
+.modalBody h3 { font-size: 15px; margin-top: 20px; }
+.modalBody p { color: var(--muted); line-height: 1.8; font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+.modalBody .inline { margin-top: 18px; }
+.guideKeys { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; font-size: 13px; }
+.guideKeys span { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); }
+.guideKeys strong, .guideKeys kbd { color: var(--text); font: 14px var(--mono); }
+#ask { width: min(90vw, 380px); }
+#sessions { width: 100%; }
+.score { display: grid; grid-template-columns: auto auto 1fr; gap: 14px; align-items: center; margin-top: 20px; }
+.score strong { font: 700 32px var(--mono); color: var(--acid); white-space: nowrap; }
+.score span { font: 20px var(--mono); }
+.score p { margin: 0; padding-left: 14px; border-left: 1px solid var(--soft); font-size: 12px; }
+#resultMeta { white-space: pre-line; margin: 16px 0; padding: 12px; background: var(--low); border-radius: 8px; }
+#report table { border-collapse: collapse; width: 100%; font-size: 13px; text-align: center; }
+td, th { padding: 7px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--muted); }
+td.correct { color: var(--acid); }
+td.incorrect { color: var(--alert); }
+p.note { margin-top: 18px; font-size: 12px; }
+@media (min-width: 1000px) and (max-height: 785px) {
+  .workspace { padding-top: 21px; }
+  header { margin-bottom: 19px; }
+  .transport { padding-block: 15px; }
+  .calibration, .blind { padding-block: 17px; }
+  .toolbar { min-height: 60px; }
+  .lower { margin-top: 15px; gap: 15px; }
+  footer { margin-top: 15px; }
+}
+@media (max-width: 1120px) {
+  .workspace { padding-inline: 24px; }
+  .time { flex-direction: column; align-items: flex-start; gap: 1px; margin-left: 4px; }
+  .controls { gap: 6px; }
+  .lower { gap: 14px; }
+  .track { gap: 9px; padding-left: 14px; }
+  .trackhint { padding-left: 14px; }
+  .stepper input { font-size: 18px; }
+}
+@media (max-width: 950px) {
+  :root { --label: 183px; --row: 110px; --step: 17px; }
+  .workspace { padding: 20px; }
+  .lower { grid-template-columns: 1fr; }
+  .blind { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding-block: 16px; }
+  .blind .sectionHead { height: auto; align-items: flex-start; flex-direction: column; gap: 4px; }
+  #history, #finish { margin-left: -8px; }
+  #standby, #trial, #finished { display: flex; align-items: center; gap: 16px; }
+  .blind p, .progress { flex: 1; margin: 0; font-size: 13px; }
+  #reveal { width: auto; }
+  .progress { gap: 8px; }
+  .tag { display: none; }
+  .track { padding-left: 10px; gap: 8px; padding-right: 5px; }
+  .trackChoice { width: 30px; height: 36px; }
+  .trackName span { font-size: 11px; }
+  .trackhint { font-size: 11px; }
+  .switcher button { min-width: 58px; }
+  .volume { gap: 4px; }
+  #volume { width: 72px; }
+  #volumeValue { width: 36px; font-size: 13px; }
+  .subtitle { display: none; }
+  #hints { gap: 10px; }
+  #hints > span:nth-child(4) { display: none; }
+  .range { gap: 6px; }
+}
+@media (max-width: 740px) {
+  :root { --label: 126px; --row: 95px; --step: 14px; }
+  .workspace { padding: 18px 12px; }
+  .brand { gap: 8px; }
+  .brand svg { width: 32px; }
+  h1 { font-size: 20px; }
+  header { gap: 4px; margin-bottom: 16px; }
+  nav { gap: 2px; }
+  nav button { padding: 0 7px; gap: 5px; font-size: 13px; }
+  #help span { display: none; }
+  .import { margin-left: 2px; padding-inline: 10px; height: 34px; }
+  .toolbar { padding-block: 13px; display: block; position: relative; }
+  .tools { margin-top: 12px; gap: 8px; }
+  .range { flex: 1; }
+  .range input { min-width: 0; width: 60px; flex: 1; padding-inline: 2px; }
+  .tag { display: inline; font-size: 10px; }
+  .zoom { position: absolute; right: 8px; top: 15px; border: 0; }
+  .track { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 32px 1fr; gap: 5px 0; padding: 10px 8px 8px 13px; }
+  .trackChoice { height: 29px; font-size: 17px; }
+  .trackName { grid-area: 2/1/2/3; align-self: center; }
+  .trackName strong { font-size: 13px; }
+  .trackName span { margin-top: 1px; }
+  .trackhint { padding: 0; justify-content: center; font-size: 10px; gap: 0; }
+  .trackhint i { display: none; }
+  .transport { grid-template-columns: 1fr auto; gap: 15px 6px; padding: 15px var(--step); }
+  .play { width: 42px; height: 42px; }
+  .time { font-size: 16px; }
+  #endTime { font-size: 11px; }
+  .controls { gap: 3px; }
+  .controls .icon, .volume .icon { width: 29px; }
+  .switcher { grid-area: 2/1/3/3; }
+  .switcher button { flex: 1; }
+  .volume { justify-content: flex-end; }
+  #volume { width: clamp(53px, 16vw, 86px); }
+  #volumeValue { display: none; }
+  .blind { display: block; }
+  .blind .sectionHead { flex-direction: row; align-items: center; }
+  #standby, #trial, #finished { display: block; }
+  .blind p, .progress { margin: 13px 0; }
+  #reveal { width: 100%; }
+  .calibration { padding-block: 15px; }
+  .lower { margin-top: 12px; gap: 12px; }
+  .private { margin: auto; }
+  #hints { display: none; }
+  .guideKeys { grid-template-columns: 1fr; }
+  .modalBody { padding: 16px; }
+  .score { grid-template-columns: auto 1fr; }
+  .score p { grid-column: 1/-1; padding: 0; border: 0; }
+}
+@media (max-width: 560px) {
+  .calibration { display: block; }
+  .alignment { border-right: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .loudness { padding-top: 14px; }
+  .stepper, .meters { margin: 12px 0 9px; }
+  .stepper label { margin-left: auto; }
+  .stepper span { margin-right: auto; }
+  .lower { display: flex; flex-direction: column-reverse; }
+  .title { gap: 7px; }
+  h2 { font-size: 15px; }
+}
+@media (max-width: 390px) {
+  :root { --step: 11px; --label: 112px; }
+  .workspace { padding-inline: 8px; }
+  #demo i { display: none; }
+  nav button { font-size: 12px; padding: 0 5px; }
+  .import { padding: 0 6px; }
+  .range { font-size: 12px; }
+  .tag { display: none; }
+  .time { margin-left: 0; font-size: 14px; }
+  #endTime { font-size: 10px; }
+  .trackhint { font-size: 9px; }
+  .trackName span { font-size: 10px; }
+  .small { padding: 0 8px; }
+  .volume { gap: 0; }
+  #volume { width: 45px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="workspace">
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M6 20h5l4-10 5 20 5-20 4 10h5" stroke="#151915" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>声鉴</h1><span class="subtitle">音频对比工作台</span>
+    </div>
+    <nav aria-label="文件与帮助">
+      <button class="ghost" id="help" title="使用指南与快捷键 (?)" aria-label="使用指南与快捷键"><i data-icon="keyboard"></i><span>快捷键</span></button>
+      <button class="ghost" id="demo" title="重新载入两条合成示例"><i data-icon="reset"></i>载入示例</button>
+      <button class="import" id="import" title="一次选择两段音频，也可拖放到波形区"><i data-icon="plus"></i>导入音频</button>
+    </nav>
+    <input type="file" id="files" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.opus,.aif,.aiff,.webm" hidden multiple>
+  </header>
+
+  <main>
+    <section class="panel editor" aria-labelledby="editorTitle">
+      <div class="toolbar">
+        <div class="title">
+          <i data-icon="wave"></i><h2 id="editorTitle">波形对比</h2>
+          <span id="demoFlag" class="tag">合成示例</span>
+        </div>
+        <div class="tools">
+          <div class="range">
+            <label for="in">选区</label>
+            <input id="in" type="number" step="0.001" min="0" aria-label="选区起点（秒）" title="选区起点（秒）">
+            <span>–</span>
+            <input id="out" type="number" step="0.001" min="0" aria-label="选区终点（秒）" title="选区终点（秒）">
+            <span>秒</span>
+          </div>
+          <button id="all" class="small" title="选择全部重叠区间 (G)">全选</button>
+          <div class="zoom">
+            <button class="icon" id="zoomOut" aria-label="缩小波形" title="缩小波形 (−)"><i data-icon="zoomOut"></i></button>
+            <button class="icon" id="zoomIn" aria-label="放大波形" title="以播放头为中心放大 (+)"><i data-icon="zoomIn"></i></button>
+            <button class="icon" id="fit" aria-label="适配整段" title="显示整段波形 (0)"><i data-icon="fit"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="tracklist">
+          <div class="trackhint"><i data-icon="pointer"></i><span id="waveHint">单击定位 · 拖动选段</span></div>
+          <div class="track trackA" data-slot="0">
+            <button class="trackChoice" id="listenA" title="试听 A (A)" aria-label="试听 A">A</button>
+            <div class="trackName"><strong id="nameA"></strong><span id="infoA"></span></div>
+            <button class="icon replace" id="replaceA" aria-label="替换 A 音频" title="替换 A 音频"><i data-icon="folder"></i></button>
+          </div>
+          <div class="track trackB" data-slot="1">
+            <button class="trackChoice" id="listenB" title="试听 B (B)" aria-label="试听 B">B</button>
+            <div class="trackName"><strong id="nameB"></strong><span id="infoB"></span></div>
+            <button class="icon replace" id="replaceB" aria-label="替换 B 音频" title="替换 B 音频"><i data-icon="folder"></i></button>
+          </div>
+        </div>
+        <div class="canvasArea" id="wave" tabindex="0" role="group" aria-label="时间轴。左右键定位，I、O 设置选区起止点。">
+          <canvas id="peaks"></canvas><canvas id="overlay"></canvas>
+          <div id="cursor"></div>
+          <div id="dropHint" hidden>松开导入音频</div>
+        </div>
+      </div>
+      <div id="scroller" hidden><input type="range" id="pan" min="0" step="1" aria-label="左右移动时间轴"></div>
+      <div class="transport">
+        <div class="controls">
+          <button class="icon" id="home" title="回到选区起点 (Home)" aria-label="回到选区起点"><i data-icon="back"></i></button>
+          <button class="play" id="play" aria-label="播放" title="播放或暂停 (空格)"><i data-icon="play"></i></button>
+          <button class="icon" id="loop" aria-label="循环选区" aria-pressed="true" title="循环选区 (L)"><i data-icon="loop"></i></button>
+          <div class="time"><output id="clock" aria-live="off">00:00.000</output><span id="endTime">/ 00:12.000</span></div>
+        </div>
+        <div class="switcher" role="group" aria-label="切换监听音源">
+          <button id="sideA" title="监听 A (A)" aria-label="监听 A" aria-pressed="true">A</button>
+          <button id="sideB" title="监听 B (B)" aria-label="监听 B" aria-pressed="false">B</button>
+          <button id="sideX" title="开始盲测后可试听 X" aria-label="监听 X" aria-pressed="false" disabled>X<i data-icon="lock"></i></button>
+        </div>
+        <div class="volume">
+          <button id="mute" class="icon" title="静音或恢复 (M)" aria-label="静音或恢复"><i data-icon="volume"></i></button>
+          <input id="volume" type="range" aria-label="监听音量" min="0" max="100" value="70">
+          <output id="volumeValue">70%</output>
+        </div>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="panel calibration" aria-label="播放校准">
+        <div class="alignment">
+          <div class="sectionHead">
+            <div class="title"><i data-icon="align"></i><h2>时间对齐</h2></div>
+            <button class="small action" id="align" title="在前后 5 秒范围内估计 B 的时间偏移"><i data-icon="spark"></i>自动对齐</button>
+          </div>
+          <div class="stepper">
+            <button class="icon" id="earlier" title="数值减 1 毫秒，按住 Shift 减 10 毫秒" aria-label="偏移减 1 毫秒"><i data-icon="minus"></i></button>
+            <label for="offset">B</label>
+            <input id="offset" type="number" step="any" inputmode="decimal" aria-label="B 提前量（毫秒）" title="正值使 B 提前，负值使 B 延后">
+            <span>ms</span>
+            <button class="icon" id="later" title="数值加 1 毫秒，按住 Shift 加 10 毫秒" aria-label="偏移加 1 毫秒"><i data-icon="plus"></i></button>
+          </div>
+          <div class="caption"><span id="alignStatus"></span><button class="textBtn" id="zero">归零</button></div>
+        </div>
+        <div class="loudness">
+          <div class="sectionHead">
+            <div class="title"><i data-icon="equalizer"></i><h2>响度匹配</h2></div>
+            <button role="switch" aria-checked="true" aria-label="响度匹配" id="match" title="按当前选区衰减较响的一轨"><span></span></button>
+          </div>
+          <div class="meters" title="选区内的原始响度。浅色段表示匹配时衰减的部分。">
+            <div class="meter trackA"><b>A</b><span><em id="rawA"></em><i id="barA"></i></span><output id="levelA"></output></div>
+            <div class="meter trackB"><b>B</b><span><em id="rawB"></em><i id="barB"></i></span><output id="levelB"></output></div>
+          </div>
+          <div class="caption" id="matchStatus"></div>
+        </div>
+      </section>
+
+      <section class="panel blind" id="blind" aria-labelledby="blindTitle">
+        <div class="sectionHead">
+          <div class="title"><i data-icon="headphones"></i><h2 id="blindTitle">ABX 盲测</h2></div>
+          <button id="history" class="ghost small" title="查看与导出本次打开期间的历次结果"><i data-icon="history"></i>记录<span id="historyCount"></span></button>
+          <button id="finish" class="ghost small" hidden>提前结束</button>
+        </div>
+        <div id="standby">
+          <p id="intro">每轮随机播放 X，听听它是 A 还是 B。</p>
+          <div class="inline">
+            <select id="rounds" aria-label="盲测轮数">
+              <option value="4">4 轮</option><option value="8" selected>8 轮</option><option value="12">12 轮</option><option value="16">16 轮</option><option value="20">20 轮</option>
+            </select>
+            <button class="primary" id="start" title="开始一组 ABX 盲测 (T)">开始盲测<i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div id="trial" hidden>
+          <div class="progress" id="progress" aria-live="polite"></div>
+          <div class="inline">
+            <button id="guessA" class="answer trackA"><kbd>1</kbd>X 是 A</button>
+            <button id="guessB" class="answer trackB"><kbd>2</kbd>X 是 B</button>
+          </div>
+        </div>
+        <div id="finished" hidden>
+          <p id="doneMsg"></p>
+          <button class="primary" id="reveal">揭晓结果 <kbd>Enter</kbd></button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div id="hints"><span><kbd>Space</kbd> 播放 / 暂停</span><span><kbd>A</kbd><kbd>B</kbd><kbd id="xHint" hidden>X</kbd> 切换</span><span><kbd>L</kbd> 循环</span><span><kbd>←</kbd><kbd>→</kbd> 定位</span><span id="startHint"><kbd>T</kbd> 盲测</span><span id="answerHint" hidden><kbd>1</kbd><kbd>2</kbd> 作答</span></div>
+    <span class="private"><i data-icon="shield"></i>本地处理 · 音频不上传</span>
+  </footer>
+</div>
+<div role="status" id="toast" hidden></div>
+<div id="busy" hidden role="status"><span></span><strong>正在处理音频…</strong></div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="modalHead"><h2 id="guideTitle">使用指南与快捷键</h2><button class="icon close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div class="modalBody">
+    <div class="guideKeys">
+      <span>播放 / 暂停 <kbd>Space</kbd></span><span>试听或切换 <strong>A　B　X</strong></span>
+      <span>循环选区 <kbd>L</kbd></span><span>回到起点 <kbd>Home</kbd></span>
+      <span>选区起点 / 终点 <strong>I　O</strong></span><span>全选 <kbd>G</kbd></span>
+      <span>前后 0.5 秒 <strong>←　→</strong></span><span>前后 0.05 秒 <strong>Shift + ← / →</strong></span>
+      <span>缩放 / 适配 <strong>+　−　0</strong></span><span>静音 / 恢复 <kbd>M</kbd></span>
+      <span>开始盲测 <kbd>T</kbd></span><span>打开帮助 <kbd>?</kbd></span>
+      <span>判为 A / B <strong>1　2</strong></span><span>揭晓结果 <kbd>Enter</kbd></span>
+    </div>
+    <h3>导入与试听</h3>
+    <p>同时选择两条音频会按文件列表顺序装入 A、B。也可拖到指定轨或点文件夹单独替换。单个文件从顶部导入时替换 A。每条最长 15 分钟、最大 256 MiB，支持浏览器能解码的单声道、双声道文件。优先用 WAV。</p>
+    <p>单击波形定位，拖动选段或拖两端调整。起止时间以重叠区起点为零，最短选区 50 毫秒。两条波形各自按峰值缩放，响度请看下方读数。点击 A、B 或 X 可直接播放，同步切换保留位置。缩放后可拖横条浏览。</p>
+    <h3>时间与响度</h3>
+    <p>自动对齐在 ±5 秒内查找同一次表演的偏移。正值提前 B，负值延后 B，始终只播放重叠部分。改偏移会恢复全选。变调明显或节奏变化时请听辨并手动微调，按住 Shift 点加减键可调 10 毫秒。</p>
+    <p>横条为选区原始响度，按双声道监听估算。匹配时降低较响的一轨。短于 400 毫秒时采用整段 K 加权估计。两轨共用峰值余量与监听音量。示例 B 提高了合成元音的共振峰，并在开头加入了 137 毫秒静音。</p>
+    <h3>盲测与记录</h3>
+    <p>每轮独立抽取 X，可反复听 A、B、X。按 1 或 2 直接提交并切到下一轮 X，正误在揭晓后统一显示。盲测中锁定素材、选区和校准，仍可定位、循环和调音量。结果仅保留在当前页面，关闭或刷新前请导出。</p>
+  </div>
+</dialog>
+<dialog id="ask" aria-labelledby="askTitle">
+  <div class="modalHead"><h2 id="askTitle">提前结束盲测？</h2></div>
+  <div class="modalBody"><p id="askText"></p><div class="inline"><button class="normal close">继续盲测</button><button class="primary" id="confirmFinish">结束本次</button></div></div>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="modalHead"><h2 id="reportTitle">盲测记录</h2><button class="icon close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div class="modalBody" id="reportBody">
+    <p id="empty">暂无记录。盲测揭晓后，结果会保留到页面关闭或刷新。</p>
+    <div id="result" hidden>
+      <select id="sessions" aria-label="选择盲测记录"></select>
+      <div class="score"><strong id="score"></strong><span id="rate"></span><p id="chance"></p></div>
+      <p id="resultMeta"></p>
+      <table><thead><tr><th>轮次</th><th>你的选择</th><th>实际 X</th><th>判断</th><th>用时</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="note">记录只在本页保留。导出含文件名与校准参数，不含音频。</p>
+      <div class="inline"><button id="csv" class="primary"><i data-icon="download"></i>导出 CSV</button><button id="json" class="normal"><i data-icon="download"></i>导出 JSON</button></div>
+    </div>
+  </div>
+</dialog>
+<noscript>请使用开启 JavaScript 的现代浏览器打开声鉴。</noscript>
+<script>
+'use strict';
+
+const DSP = (() => {
+  const RATE = 48000, MS = 48, MIN = 50 * MS;
+  const db = x => x > 0 ? 20 * Math.log10(x) : -Infinity;
+  const amp = d => 10 ** (d / 20);
+  const clamp = (value, lo, hi) => Math.max(lo, Math.min(value, hi));
+  function common(a, b, lag) {
+    const a0 = Math.max(0, -lag), b0 = Math.max(0, lag);
+    return {starts: [a0, b0], length: Math.min(a.length - a0, b.length - b0)};
+  }
+
+  // K weighting at 48 kHz. Keep ~1 ms summaries, not a second copy of each file.
+  function analyze(buffer, name) {
+    const {sampleRate, length, numberOfChannels: channels} = buffer;
+    if (sampleRate !== RATE || ![1, 2].includes(channels)) throw Error('请使用单声道或双声道音频。');
+    if (length < MIN) throw Error('音频太短，请选择至少 50 毫秒的片段。');
+    if (length > RATE * 900) throw Error('单条音频最长 15 分钟，请先裁出需要比较的片段。');
+    const count = Math.ceil(length / MS);
+    const low = new Float32Array(count), high = new Float32Array(count);
+    const sum = new Float64Array(count + 1), power = new Float32Array(count);
+    let peak = 0;
+    for (let c = 0; c < channels; c++) {
+      const x = buffer.getChannelData(c);
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0;
+      for (let k = 0; k < count; k++) {
+        const until = Math.min(length, (k + 1) * MS);
+        let energy = 0, raw = 0, lo = low[k], hi = high[k];
+        for (let i = k * MS; i < until; i++) {
+          const v = x[i];
+          const y = 1.53512485958697 * v - 2.69169618940638 * x1 + 1.19839281085285 * x2
+            + 1.69065929318241 * y1 - .73248077421585 * y2;
+          const z = y - 2 * y1 + y2 + 1.99004745483398 * z1 - .99007225036621 * z2;
+          x2 = x1; x1 = v; y2 = y1; y1 = y; z2 = z1; z1 = z;
+          energy += z * z;
+          raw += v * v;
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+        low[k] = lo; high[k] = hi;
+        peak = Math.max(peak, hi, -lo);
+        // A mono Web Audio source is duplicated on both channels of the stereo bus.
+        sum[k + 1] += energy * (channels === 1 ? 2 : 1);
+        power[k] += raw / channels;
+      }
+    }
+    for (let k = 1; k <= count; k++) sum[k] += sum[k - 1];
+    if (!Number.isFinite(sum[count])) throw Error('音频中含有无效采样，请先转换为 PCM WAV。');
+    return {name, buffer, length, channels, low, high, sum, power, peak};
+  }
+
+  function integrated(track, from, to) {
+    const at = frame => {
+      if (frame >= track.length) return track.sum[track.sum.length - 1];
+      const i = Math.floor(frame / MS), p = (frame - i * MS) / Math.min(MS, track.length - i * MS);
+      return track.sum[i] + p * (track.sum[i + 1] - track.sum[i]);
+    };
+    const span = Math.min(400 * MS, to - from), step = 100 * MS;
+    const blocks = [];
+    let abs = 0;
+    for (let end = from + span; end <= to; end += step) {
+      const en = (at(end) - at(end - span)) / span;
+      if (en > 10 ** ((-70 + .691) / 10)) { blocks.push(en); abs += en; }
+    }
+    if (!blocks.length) return null;
+    const gate = abs / blocks.length * .1;
+    let rel = 0, n = 0;
+    for (const en of blocks) if (en >= gate) { rel += en; n++; }
+    return -.691 + 10 * Math.log10(rel / n);
+  }
+
+  function calibrate(tracks, starts, from, to, match) {
+    const levels = tracks.map((track, i) => integrated(track, starts[i] + from, starts[i] + to));
+    const valid = levels.every(Number.isFinite);
+    const gainDb = levels.map(l => valid && match ? Math.min(...levels) - l : 0);
+    // Common pad for both tracks keeps 1 dB of sample peak headroom, even with matching off.
+    const pad = Math.min(0, -1 - Math.max(...tracks.map((tr, i) => db(tr.peak) + gainDb[i])));
+    return {levels, gainDb, pad, valid, gains: gainDb.map(g => amp(g + pad)), short: to - from < MS * 400};
+  }
+
+  // Envelope matching tolerates pitch/formant changes. A raw, polarity-independent
+  // correlation across energetic snippets refines the lag down to a sample.
+  function features(track) {
+    // Ignore a partial tail and the unknown envelope before frame zero.
+    // Otherwise two unrelated stationary sounds share an artificial transient.
+    const src = track.power, n = Math.floor(track.length / (4 * MS));
+    const env = new Float32Array(n);
+    let highest = 0;
+    for (let i = 0; i < n; i++) {
+      const j = 4 * i;
+      env[i] = Math.sqrt(src[j] + src[j + 1] + src[j + 2] + src[j + 3]);
+      highest = Math.max(highest, env[i]);
+    }
+    if (highest < .0001) return null;
+    let prev = 0, first = -1;
+    for (let i = 0; i < n; i++) {
+      const v = Math.log1p(12 * env[i] / highest);
+      if (first < 0 && v > .25) first = i;
+      env[i] = i === 0 ? v : v + 1.5 * Math.max(0, v - prev);
+      prev = v;
+    }
+    return {env, first};
+  }
+
+  function align(a, b) {
+    const aa = features(a), bb = features(b);
+    if (!aa || !bb) return null;
+    const x = aa.env, y = bb.env, unit = 4 * MS, limit = 1250;
+    const min = Math.max(25, Math.min(500, Math.floor(.4 * Math.min(x.length, y.length))));
+    let best = -.1, coarse = 0;
+    const left = Math.max(0, aa.first - 50), right = Math.min(x.length, left + 10000);
+    for (let lag = Math.max(-limit, min - x.length); lag <= Math.min(limit, y.length - min); lag++) {
+      const start = Math.max(left, -lag), end = Math.min(right, y.length - lag), n = end - start;
+      if (n < min) continue;
+      let sx = 0, sy = 0, xx = 0, xy = 0, yy = 0;
+      for (let i = start; i < end; i++) {
+        const u = x[i], v = y[i + lag];
+        sx += u; sy += v; xx += u * u; xy += u * v; yy += v * v;
+      }
+      const vf = (xx - sx * sx / n), vg = (yy - sy * sy / n);
+      if (vf < n * .0001 || vg < n * .0001) continue;
+      const score = (xy - sx * sy / n) / Math.sqrt(vf * vg);
+      if (score > best) { best = score; coarse = lag; }
+    }
+    if (best < .24) return null;
+    const base = coarse * unit, radius = unit * 2;
+    const start = Math.max(left * unit, -base + radius, 0);
+    const end = Math.min(a.length, right * unit, b.length - base - radius);
+    if (end - start < MIN) return null;
+    const size = Math.min(4800, Math.floor((end - start) / 3));
+    const ranges = [], pieces = Math.min(8, Math.floor((end - start) / size));
+    for (let k = 0; k < pieces; k++) {
+      const lo = Math.floor(start + (end - start) * k / pieces);
+      const hi = Math.floor(start + (end - start) * (k + 1) / pieces);
+      let loc = lo, max = 0;
+      for (let i = lo; i < hi; i += unit) {
+        const level = x[Math.floor(i / unit)];
+        if (level > max) { max = level; loc = i; }
+      }
+      if (max > .1) ranges.push(clamp(loc - 8 * MS, lo, hi - size));
+    }
+    if (!ranges.length) return null;
+    function strongest(track, delta) {
+      let selected, bestPower = -1;
+      for (let c = 0; c < track.channels; c++) {
+        const ch = track.buffer.getChannelData(c);
+        let energy = 0;
+        for (const at of ranges) {
+          for (let i = at + delta; i < at + delta + size; i++) energy += ch[i] * ch[i];
+        }
+        if (energy > bestPower) { selected = ch; bestPower = energy; }
+      }
+      return selected;
+    }
+    const xp = strongest(a, 0), yp = strongest(b, base);
+    let corr = 0, lag = base;
+    for (let d = base - radius; d <= base + radius; d++) {
+      if (Math.abs(d) > RATE * 5) continue;
+      let xy = 0, xx = 0, yy = 0;
+      for (const at of ranges) {
+        for (let i = at; i < at + size; i++) {
+          const u = xp[i], v = yp[i + d];
+          xx += u * u; xy += u * v; yy += v * v;
+        }
+      }
+      const score = Math.abs(xy) / Math.sqrt(xx * yy || 1);
+      if (score > corr) { corr = score; lag = d; }
+    }
+    // Searching many offsets produces chance matches, especially for short noise.
+    // Require a clear energy pattern when the fine waveform offers little evidence.
+    if ((best < .5 && corr < .52) || (corr <= .14 && (best < .65 || end - start < RATE * .25))) return null;
+    return {lag: corr > .14 ? lag : base, envelope: best, correlation: corr, rough: corr <= .14};
+  }
+
+  function score(rows) {
+    const n = rows.length;
+    if (!n) return null;
+    const correct = rows.filter(row => row.actual === row.guess).length;
+    let term = 2 ** -n, p = 0;
+    for (let k = 0; k <= n; k++) {
+      if (k >= correct) p += term;
+      term *= (n - k) / (k + 1);
+    }
+    return {correct, total: n, rate: correct / n, p};
+  }
+  return {RATE, MS, MIN, db, amp, clamp, analyze, common, integrated, calibrate, align, score};
+})();
+if (typeof module !== 'undefined') module.exports = DSP;
+
+'use strict';
+
+// A 4-bar phrase, a formant-shaped lead and a plucked fifth against a soft beat.
+// Same performance in both mixes. No samples or network requests.
+function synthPair() {
+  const sr = 48000, length = 12 * sr, lag = 6576;
+  const a = [new Float32Array(length), new Float32Array(length)];
+  const b = [new Float32Array(length + lag), new Float32Array(length + lag)];
+  const tau = 2 * Math.PI;
+  const hz = note => 440 * 2 ** ((note - 69) / 12);
+  let seed = 0xa245d7;
+  function noise() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2147483648 - 1;
+  }
+  const formants = [[700, 1160, 2580], [390, 1900, 2480], [440, 850, 2310], [540, 1530, 2620]];
+  function harmonics(f, vowel, lift) {
+    const [f1, f2, f3] = formants[vowel].map(x => x * lift);
+    const band = (x, center, radius) => Math.exp(-(((x - center) / radius) ** 2));
+    return Array.from({length: 18}, (_, j) => {
+      const h = j + 1, x = h * f;
+      return ((j === 0 ? .50 : .025) + .74 * band(x, f1, 160) +
+        .58 * band(x, f2, 230) + .31 * band(x, f3, 280)) / Math.sqrt(h);
+    });
+  }
+  const notes = [
+    [.26, .64, 57, 0], [1.04, .32, 60, 1], [1.45, .74, 64, 2], [2.48, .36, 62, 3],
+    [3.18, .83, 60, 2], [4.19, .34, 57, 0], [4.64, 1.06, 55, 3],
+    [6.23, .34, 53, 1], [6.71, .56, 57, 0], [7.43, 1.07, 60, 3], [8.61, .24, 64, 2],
+    [9.22, .58, 62, 0], [9.96, .35, 59, 1], [10.48, 1.22, 57, 2]
+  ];
+  const lead = new Float32Array(length), shifted = new Float32Array(length);
+  for (const [start, duration, midi, vowel] of notes) {
+    const f = hz(midi), warm = harmonics(f, vowel, 1), bright = harmonics(f, vowel, 1.24);
+    let phase = 0;
+    const tableSize = 2048, wave = new Float32Array(tableSize), edge = new Float32Array(tableSize);
+    for (let i = 0; i < tableSize; i++) {
+      for (let j = 0; j < warm.length; j++) {
+        const w = Math.sin(tau * (j + 1) * i / tableSize);
+        wave[i] += warm[j] * w;
+        edge[i] += bright[j] * w * (1 + j * .048);
+      }
+    }
+    for (let i = 0; i < duration * sr; i++) {
+      const t = i / sr, k = Math.round(start * sr) + i;
+      phase += f * (1 - .038 * Math.exp(-64 * t) + .006 * Math.sin(tau * 5.4 * t)) / sr;
+      const amp = .22 * (1 - Math.exp(-80 * t)) * Math.min(1, (duration - t) * 9) * (.9 + .1 * Math.cos(tau * 2.7 * t));
+      const n = (phase % 1) * tableSize, lo = Math.floor(n), hi = (lo + 1) % tableSize;
+      const breath = .06 * noise() * Math.exp(-22 * t);
+      lead[k] = amp * (wave[lo] + (n - lo) * (wave[hi] - wave[lo]) + breath);
+      shifted[k] = amp * (edge[lo] + (n - lo) * (edge[hi] - edge[lo]) + 1.6 * breath);
+    }
+  }
+
+  const chords = [[45, 52, 60, 64], [41, 48, 57, 60], [48, 55, 60, 64], [43, 50, 59, 62]];
+  let prevNoise = 0, norm = 0;
+  for (let i = 0; i < length; i++) {
+    const time = i / sr, bar = Math.floor(time / 3);
+    const beat = time % .75, step = time % .375, hit = Math.floor(time / .375);
+    const f = hz(chords[bar][[0, 1, 2, 3, 1, 3, 2, 1][hit % 8]]);
+    const p = tau * f * step;
+    const bell = (.13 * Math.sin(p) + .044 * Math.sin(2.002 * p) + .026 * Math.sin(3.01 * p)) *
+      (1 - Math.exp(-420 * step)) * Math.exp(-9 * step) * Math.min(1, (.375 - step) * 200);
+    const kick = .21 * Math.sin(tau * (49 * beat + 2.35 * (1 - Math.exp(-37 * beat)))) *
+      Math.exp(-13 * beat) * (hit % 4 < 2 ? 1 : .4);
+    const n = noise(), high = n - prevNoise;
+    prevNoise = n;
+    const hat = .036 * high * Math.exp(-52 * step) * (hit % 2 ? 1 : .34);
+    const snare = hit % 4 === 2 ? .123 * n * Math.exp(-21 * step) : 0;
+    const fade = Math.min(1, i / 100, (length - i) / 11000);
+    for (let c = 0; c < 2; c++) {
+      const j = i - (c ? 11280 : 8700);
+      const bed = kick + snare + bell * ((c + hit) % 2 ? .69 : 1) + hat;
+      a[c][i] = fade * (bed + lead[i] + (j > 0 ? .18 * lead[j] : 0));
+      b[c][i + lag] = fade * 1.63 * (bed + 1.08 * shifted[i] + (j > 0 ? .18 * shifted[j] : 0));
+      norm = Math.max(norm, Math.abs(b[c][i + lag]), Math.abs(a[c][i]));
+    }
+  }
+  // Both embedded and WAV examples share the same 16-bit PCM values.
+  for (const ch of [...a, ...b]) {
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.round(ch[i] * 29000 / norm) / 32768;
+  }
+  return [a, b];
+}
+
+if (typeof module !== 'undefined') module.exports = synthPair;
+
+'use strict';
+
+// The paired sources always run together. Only their linear weights change.
+// Time coordinates other than Web Audio scheduling times are integer frames.
+function makePair(ctx, dest, tracks, starts, from, to, pos, loop, side, gains, when) {
+  const rate = DSP.RATE, edge = .0025, fade = .012;
+  const entry = DSP.clamp(pos, from, to - 1);
+  const period = (to - from) / rate;
+  const firstEnd = when + (to - entry) / rate;
+  let next = firstEnd, stopped = false;
+  const envelope = ctx.createGain();
+  envelope.connect(dest);
+  envelope.gain.setValueAtTime(0, when);
+  envelope.gain.linearRampToValueAtTime(1, when + Math.min(edge, (firstEnd - when) / 2));
+  const nodes = tracks.map((tr, i) => {
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = tr.buffer;
+    source.loop = loop;
+    source.loopStart = (starts[i] + from) / rate;
+    source.loopEnd = (starts[i] + to) / rate;
+    gain.gain.setValueAtTime(i === side ? gains[i] : 0, when);
+    source.connect(gain).connect(envelope);
+    source.start(when, (starts[i] + entry) / rate);
+    if (!loop) source.stop(firstEnd);
+    const initial = i === side ? gains[i] : 0;
+    return {source, gain, initial, target:initial, changed:when};
+  });
+  let remaining = nodes.length;
+  for (const {source, gain} of nodes) {
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      if (!--remaining) envelope.disconnect();
+    };
+  }
+  // The browser loops the audio sample-accurately. These short edge ramps
+  // suppress clicks when the chosen endpoints are far from zero crossings.
+  function schedule(until) {
+    if (stopped) return;
+    while (Number.isFinite(next) && (next <= until || next === firstEnd)) {
+      const before = next === firstEnd ? Math.min(edge, (firstEnd - when) / 2) : edge;
+      if (next - before >= ctx.currentTime) {
+        envelope.gain.setValueAtTime(1, next - before);
+        envelope.gain.linearRampToValueAtTime(0, next);
+        if (loop) envelope.gain.linearRampToValueAtTime(1, next + edge);
+      }
+      next = loop ? next + period : Infinity;
+    }
+  }
+  schedule(when + 4);
+  function ramp(node, target, at) {
+    // A new ramp needs its own start event, even after a long constant value.
+    // Rebuild the previous ramp up to the interruption for very fast switches.
+    const param = node.gain.gain, elapsed = at - node.changed;
+    const held = node.initial + (node.target - node.initial) * DSP.clamp(elapsed / fade, 0, 1);
+    param.cancelScheduledValues(at);
+    if (elapsed > 0 && elapsed <= fade + 1e-9) param.linearRampToValueAtTime(held, at);
+    else param.setValueAtTime(held, at);
+    param.linearRampToValueAtTime(target, at + fade);
+    node.initial = held;
+    node.target = target;
+    node.changed = at;
+  }
+  return {
+    setSide(channel, levels, at = ctx.currentTime) {
+      if (!stopped) nodes.forEach((node, i) => {
+        ramp(node, i === channel ? levels[i] : 0, Math.max(at, when));
+      });
+    },
+    frame(time = ctx.currentTime) {
+      const n = entry - from + Math.max(0, Math.floor((time - when) * rate + 1e-6));
+      return loop ? from + n % (to - from) : Math.min(to, from + n);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      const now = ctx.currentTime;
+      const held = envelope.gain.value;
+      envelope.gain.cancelScheduledValues(now);
+      envelope.gain.setValueAtTime(held, now);
+      envelope.gain.linearRampToValueAtTime(0, now + .003);
+      for (const {source} of nodes) source.stop(now + .004);
+    },
+    schedule
+  };
+}
+
+function monitorVolume(percent) { return (percent / 100) ** 2; }
+
+class Monitor {
+  constructor() {
+    this.context = null;
+    this.output = null;
+    this.pair = null;
+    this.volume = 70;
+    this.timer = 0;
+  }
+  open() {
+    if (!this.context) {
+      const ctx = new AudioContext({sampleRate: DSP.RATE, latencyHint: 'interactive'});
+      this.output = ctx.createGain();
+      this.output.channelCount = 2;
+      this.output.channelCountMode = 'explicit';
+      this.output.gain.value = monitorVolume(this.volume);
+      this.output.connect(ctx.destination);
+      this.context = ctx;
+    }
+    if (this.context.state !== 'running') this.context.resume().catch(() => {
+      this.stop();
+      this.onError?.();
+    });
+  }
+  play(state, side) {
+    this.open();
+    this.stop();
+    const ctx = this.context;
+    this.pair = makePair(ctx, this.output, state.tracks, state.starts, state.from, state.to,
+      state.pos, state.loop, side, state.cal.gains, ctx.currentTime + .008);
+    this.timer = setInterval(() => {
+      this.pair?.schedule(ctx.currentTime + 4);
+      if (this.context.state === 'interrupted') this.onError?.();
+    }, 600);
+  }
+  switch(side, gains) { this.pair?.setSide(side, gains); }
+  level(value) {
+    this.volume = value;
+    if (this.output) this.output.gain.setTargetAtTime(monitorVolume(value), this.context.currentTime, .008);
+  }
+  stop() {
+    clearInterval(this.timer);
+    this.pair?.stop();
+    this.pair = null;
+  }
+}
+
+'use strict';
+const icons = {
+  keyboard: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15.5h8',
+  reset: 'M3 4v6h6M3.6 10a8.6 8.6 0 1 1 2 8',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  wave: 'M2 11v3m4-7v10m4-14v18m4-14v10m4-12v14m4-9v4',
+  zoomIn: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5M7.5 10.5h6m-3-3v6',
+  zoomOut: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5M7.5 10.5h6',
+  fit: 'M3 5v14M21 5v14M6 12h12M9 9l-3 3 3 3m6-6 3 3-3 3',
+  pointer: 'M4 3l6 18 3-8 8-3Z',
+  folder: 'M2.5 18.5V6a2 2 0 0 1 2-2h5l2.5 3h7.5a2 2 0 0 1 2 2v1.5M3 19l2.5-8.5H22L19.5 19Z',
+  back: 'M5 5v14M19 5 9 12l10 7Z',
+  play: 'M6.8 4.8a1 1 0 0 1 1.5-.88l12.3 7.2a1 1 0 0 1 0 1.76l-12.3 7.2a1 1 0 0 1-1.5-.88Z',
+  pause: 'M6 5h3v14H6Zm9 0h3v14h-3Z',
+  loop: 'M16 2l4 4-4 4M4 12V9a3 3 0 0 1 3-3h13M8 22l-4-4 4-4m12-2v3a3 3 0 0 1-3 3H4',
+  lock: 'M5 11h14v10H5ZM8 11V7a4 4 0 0 1 8 0v4',
+  volume: 'M3 9h4l5-4v14l-5-4H3ZM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12',
+  mute: 'M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5',
+  align: 'M12 3v18M3 7h6v3H3Zm12 0h3v3h-3zM6 14h3v3H6Zm9 0h6v3h-6z',
+  spark: 'M10 4c0 5-2 8-8 8 6 0 8 3 8 8 0-5 2-8 8-8-6 0-8-3-8-8ZM19 2v6m-3-3h6M19 16v4m-2-2h4',
+  equalizer: 'M5 4v5m0 4v7M3 9h4v4H3zm9-5v10m0 4v2m-2-6h4v4h-4zm9-10v3m0 4v9M17 7h4v4h-4Z',
+  headphones: 'M3 15v-3a9 9 0 0 1 18 0v3M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2Zm18 0a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2Z',
+  history: 'M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
+  right: 'M4 12h16M14 6l6 6-6 6',
+  shield: 'M12 2 3.8 5v6c0 5.5 3.7 9.1 8.2 11 4.5-1.9 8.2-5.5 8.2-11V5ZM8.5 12l2.5 2.5 4.5-5',
+  close: 'M6 6l12 12M6 18 18 6',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'
+};
+function drawIcon(el, name) {
+  const solid = ['play', 'pause'].includes(name);
+  el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="' + (solid ? 'currentColor' : 'none') +
+    '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + icons[name] + '"/></svg>';
+}
+document.querySelectorAll('i[data-icon]').forEach(el => drawIcon(el, el.dataset.icon));
+
+'use strict';
+
+function waveEditor(s, actions) {
+  const area = $('wave'), cursor = $('cursor'), pan = $('pan');
+  let width, height, ruler, row, scale, drag;
+  const colors = getComputedStyle(document.documentElement);
+  const col = token => colors.getPropertyValue(token).trim();
+  const xOf = frame => (frame - s.left) * width / s.span;
+  const frameOf = e => DSP.clamp(Math.round(s.left + (e.clientX - area.getBoundingClientRect().left) * s.span / width), 0, s.length);
+  function context(id) {
+    const canvas = $(id);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    return ctx;
+  }
+  function draw() {
+    if (!s.tracks) return;
+    width = area.clientWidth; height = area.clientHeight;
+    if (!width || !height) return;
+    ruler = document.querySelector('.trackhint').offsetHeight;
+    row = (height - ruler) / 2;
+    scale = Math.min(3, window.devicePixelRatio || 1);
+    const ctx = context('peaks');
+    const units = s.span / DSP.RATE;
+    const rough = units * 88 / width;
+    const step = [.01, .02, .05, .1, .2, .25, .5, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 120, 180, 240, 300, 600].find(n => n >= rough) || 900;
+    const interval = step * DSP.RATE;
+    ctx.fillStyle = col('--field');
+    ctx.fillRect(0, 0, width, ruler);
+    ctx.font = '11px ' + col('--mono');
+    ctx.textBaseline = 'middle';
+    const end = s.left + s.span;
+    for (let i = Math.floor(s.left / interval) * interval; i <= end; i += interval) {
+      const x = Math.round(xOf(i));
+      const t = i / DSP.RATE;
+      const label = step < 1 ? t.toFixed(2) + 's' : clockString(i).slice(0, 5);
+      const len = ctx.measureText(label).width;
+      if (x >= 0 && (x < width - len / 2 - 5 || x === width)) {
+        ctx.fillStyle = col('--muted');
+        ctx.fillText(label, DSP.clamp(Math.round(x - len / 2), 8, width - len - 8), ruler / 2 - 2);
+      }
+      for (let j = 0; j < 4; j++) {
+        const tick = Math.round(xOf(i + j * interval / 4));
+        ctx.fillStyle = j ? '#ffffff08' : '#ffffff14';
+        ctx.fillRect(tick, ruler, 1, 2 * row);
+        ctx.fillStyle = col('--soft');
+        ctx.fillRect(tick, ruler - (j ? 4 : 8), 1, j ? 4 : 8);
+      }
+    }
+    ctx.fillStyle = col('--line');
+    ctx.fillRect(0, ruler, width, 1);
+    ctx.fillRect(0, ruler + row, width, 1);
+
+    s.tracks.forEach((track, index) => {
+      const mid = ruler + row * (index + .5);
+      const color = col(index ? '--b' : '--a');
+      const start = s.starts[index] + s.left;
+      const exact = s.span < width * DSP.MS * 2;
+      const pcm = exact ? Array.from({length:track.channels}, (_, c) => track.buffer.getChannelData(c)) : null;
+      const stepPx = exact ? 1 / scale : 1.6;
+      const gain = row * .435 / Math.max(.00001, track.peak);
+      const shade = ctx.createLinearGradient(0, mid - row / 2, 0, mid + row / 2);
+      shade.addColorStop(0, color + 'e0');
+      shade.addColorStop(.5, color);
+      shade.addColorStop(1, color + 'ba');
+      ctx.fillStyle = color + '55';
+      ctx.fillRect(0, mid, width, 1);
+      ctx.fillStyle = shade;
+      for (let x = 0; x < width; x += stepPx) {
+        const a = start + x / width * s.span, b = Math.min(start + s.span, a + stepPx / width * s.span);
+        let hi = 0, lo = 0;
+        if (exact) {
+          const j = Math.floor(a), k = Math.min(track.length, Math.ceil(b));
+          for (const ch of pcm) {
+            for (let i = j; i < k; i++) {
+              if (ch[i] > hi) hi = ch[i];
+              if (ch[i] < lo) lo = ch[i];
+            }
+          }
+        } else {
+          const k = Math.min(track.low.length, Math.ceil(b / DSP.MS));
+          for (let i = Math.floor(a / DSP.MS); i < k; i++) {
+            if (track.high[i] > hi) hi = track.high[i];
+            if (track.low[i] < lo) lo = track.low[i];
+          }
+        }
+        const top = hi * gain, bottom = -lo * gain;
+        ctx.fillRect(x, mid - top, stepPx + .12, Math.max(.75, top + bottom));
+      }
+    });
+    $('scroller').hidden = s.span === s.length;
+    pan.max = s.length - s.span;
+    pan.value = s.left;
+    pan.style.setProperty('--level', 100 * s.left / Math.max(1, s.length - s.span) + '%');
+    $('zoomIn').disabled = s.span <= DSP.MIN;
+    $('zoomOut').disabled = $('fit').disabled = s.span === s.length;
+    selection();
+    marker();
+  }
+  function selection(left = s.from, right = s.to) {
+    if (!width) return;
+    const ctx = context('overlay'), x1 = xOf(left), x2 = xOf(right);
+    ctx.fillStyle = '#050709ac';
+    ctx.fillRect(0, ruler, Math.max(0, x1), height - ruler);
+    ctx.fillRect(x2, ruler, Math.max(0, width - x2), height - ruler);
+    if (left === 0 && right === s.length && !drag) return;
+    const accent = col('--acid');
+    ctx.fillStyle = accent + '09';
+    ctx.fillRect(x1, ruler, x2 - x1, height - ruler);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x1, ruler, x2 - x1, 2);
+    for (const [x, d] of [[x1, 1], [x2, -1]]) {
+      if (x < 0 || x > width) continue;
+      ctx.fillRect(x, ruler, d * 1.5, height - ruler);
+      ctx.fillRect(x, ruler, d * 10, 16);
+      ctx.fillStyle = col('--ink');
+      ctx.fillRect(x + 4 * d, ruler + 4, 1.5 * d, 8);
+      ctx.fillStyle = accent;
+    }
+  }
+  function marker() {
+    const x = xOf(s.pos);
+    cursor.hidden = x < 0 || x > width;
+    if (!cursor.hidden) cursor.style.transform = 'translateX(' + Math.min(width - 1, x) + 'px)';
+  }
+  function edge(e) {
+    if (s.test || e.clientY - area.getBoundingClientRect().top < ruler) return '';
+    const p = xOf(frameOf(e));
+    const l = Math.abs(p - xOf(s.from)), r = Math.abs(p - xOf(s.to));
+    return Math.min(l, r) <= 9 ? (l <= r ? 'start' : 'end') : '';
+  }
+  area.addEventListener('pointerdown', e => {
+    if (s.busy || !s.tracks || drag || e.button !== 0) return;
+    area.setPointerCapture(e.pointerId);
+    const head = e.clientY - area.getBoundingClientRect().top < ruler;
+    drag = {id:e.pointerId, anchor:frameOf(e), client:e.clientX, mode:s.test || head ? 'seek' : edge(e), left:s.from, right:s.to};
+  });
+  area.addEventListener('pointermove', e => {
+    if (!s.tracks) return;
+    if (!drag) { area.style.cursor = edge(e) ? 'ew-resize' : 'crosshair'; return; }
+    if (e.pointerId !== drag.id || drag.mode === 'seek' || s.test) return;
+    if (!drag.changed && Math.abs(e.clientX - drag.client) < 3) return;
+    drag.changed = true;
+    const p = frameOf(e);
+    if (drag.mode === 'start') drag.left = Math.min(s.to - DSP.MIN, p);
+    else if (drag.mode === 'end') drag.right = Math.max(s.from + DSP.MIN, p);
+    else {
+      drag.left = Math.min(p, drag.anchor, s.length - DSP.MIN);
+      drag.right = Math.min(s.length, Math.max(p, drag.anchor, drag.left + DSP.MIN));
+    }
+    $('in').value = (drag.left / DSP.RATE).toFixed(3);
+    $('out').value = (drag.right / DSP.RATE).toFixed(3);
+    selection(drag.left, drag.right);
+  });
+  area.addEventListener('pointerup', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const d = drag;
+    drag = null;
+    if (s.busy) return;
+    if (d.changed && !s.test) actions.select(d.left, d.right);
+    else actions.seek(frameOf(e));
+  });
+  area.addEventListener('lostpointercapture', () => {
+    if (drag) { drag = null; actions.refresh(); }
+  });
+  function zoom(factor) {
+    if (!s.tracks) return;
+    const anchor = s.pos >= s.left && s.pos <= s.left + s.span ? s.pos : s.left + s.span / 2;
+    s.span = factor === 0 ? s.length : DSP.clamp(Math.round(s.span * factor), DSP.MIN, s.length);
+    s.left = DSP.clamp(Math.round(anchor - s.span / 2), 0, s.length - s.span);
+    draw();
+  }
+  $('zoomIn').onclick = () => zoom(.5);
+  $('zoomOut').onclick = () => zoom(2);
+  $('fit').onclick = () => zoom(0);
+  pan.oninput = () => { s.left = Number(pan.value); draw(); };
+  new ResizeObserver(draw).observe(area);
+  return {draw, marker, selection, zoom, dragging:() => !!drag};
+}
+
+'use strict';
+
+function createReports() {
+  const history = [];
+  let current = null;
+  function show(index) {
+    const session = history[index];
+    if (!session) return;
+    current = session;
+    const {summary, settings, rows} = session;
+    const {correct, total, rate, p} = summary;
+    $('score').textContent = correct + ' / ' + total;
+    $('rate').textContent = (rate * 100).toFixed(1) + '%';
+    $('chance').textContent = session.partial
+      ? '提前结束，仅汇总已提交的轮次。'
+      : '若每轮都随机猜，答对至少 ' + correct + ' 轮的概率为 ' + (p < .0001 ? '< 0.01%' : (p * 100).toFixed(2) + '%') + '。';
+    $('resultMeta').textContent = settings.tracks.map((t, i) =>
+      'AB'[i] + '　' + t.name + '　' + (t.lufs == null ? '低于门限' : t.lufs.toFixed(1) + ' LUFS') +
+      '　' + t.trimDb.toFixed(2) + ' dB').join('\n') + '\n' +
+      '选区 ' + settings.inSec.toFixed(3) + ' – ' + settings.outSec.toFixed(3) + ' 秒　B 偏移 ' +
+      settings.bAdvanceMs.toFixed(3) + ' ms　' + (settings.match ? '响度匹配' : '原始电平差');
+    const body = $('rows');
+    body.replaceChildren();
+    rows.forEach((row, i) => {
+      const tr = document.createElement('tr');
+      const ok = row.guess === row.actual;
+      for (const value of [i + 1, row.guess, row.actual, ok ? '正确' : '错误', (row.elapsedMs / 1000).toFixed(1) + ' s']) {
+        const td = document.createElement('td');
+        td.textContent = value;
+        tr.append(td);
+      }
+      tr.cells[3].className = ok ? 'correct' : 'incorrect';
+      body.append(tr);
+    });
+    $('report').scrollTop = 0;
+  }
+  function open() {
+    $('empty').hidden = history.length > 0;
+    $('result').hidden = !history.length;
+    const select = $('sessions');
+    select.replaceChildren();
+    history.forEach((item, i) => {
+      const date = new Date(item.completed).toLocaleString('zh-CN', {hour12:false});
+      select.add(new Option('第 ' + (history.length - i) + ' 次 · ' + date + ' · ' + item.rows.length + ' 轮' +
+        (item.partial ? '（提前结束）' : ''), i));
+    });
+    show(0);
+    $('report').showModal();
+  }
+  function add(session) {
+    history.unshift(session);
+    $('historyCount').textContent = history.length;
+    $('intro').textContent = '上次答对 ' + session.summary.correct + ' / ' + session.summary.total + ' 轮。可在记录中查看或导出。';
+    open();
+  }
+  function csv(data) {
+    const {settings, summary, completed, planned, partial, rows} = data;
+    const [a, b] = settings.tracks;
+    const values = [
+      ['完成时间UTC','计划轮数','已答轮数','提前结束','轮次','选择','实际X','是否正确','用时ms','答对总数','正确率','随机猜测尾概率',
+        '音频A','音频B','选区起点秒','选区终点秒','B提前采样点','B提前ms','采样率Hz','响度匹配','A原始LUFS','B原始LUFS','A调整dB','B调整dB','共同衰减dB','初始监听音量%'],
+      ...rows.map((row, i) => [
+        completed, planned, summary.total, partial ? '是' : '否', i + 1, row.guess, row.actual,
+        row.actual === row.guess ? '是' : '否', row.elapsedMs, summary.correct, summary.rate, partial ? '' : summary.p,
+        a.name, b.name, settings.inSec, settings.outSec, settings.bAdvanceFrames, settings.bAdvanceMs,
+        settings.rate, settings.match ? '开' : '关', a.lufs, b.lufs, a.trimDb, b.trimDb, settings.padDb, settings.initialVolume
+      ])
+    ];
+    function escape(value) {
+      // Keep a leading formula marker in a file name from being interpreted by a spreadsheet.
+      let v = String(value ?? '');
+      if (typeof value === 'string' && /^\s*[=+\-@\t\r\n]/.test(v)) v = "'" + v;
+      return '"' + v.replace(/"/g, '""') + '"';
+    }
+    return '\uFEFF' + values.map(row => row.map(escape).join(',')).join('\r\n') + '\r\n';
+  }
+  function save(format) {
+    if (!current) return;
+    const isCsv = format === 'csv';
+    const data = isCsv ? csv(current) : JSON.stringify(current, null, 2);
+    const blob = new Blob([data], {type:isCsv ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '声鉴-ABX-' + current.completed.slice(0,19).replace(/\D/g, '') + 'Z.' + format;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+  $('sessions').onchange = e => show(Number(e.target.value));
+  $('history').onclick = open;
+  $('csv').onclick = () => save('csv');
+  $('json').onclick = () => save('json');
+  return {add};
+}
+
+'use strict';
+
+function $(id) { return document.getElementById(id); }
+function clockString(frame) {
+  const ms = Math.round(frame / DSP.MS);
+  const two = v => String(v).padStart(2, '0');
+  return two(Math.floor(ms / 60000)) + ':' + two(Math.floor(ms / 1000) % 60) + '.' + String(ms % 1000).padStart(3, '0');
+}
+
+(() => {
+  const {RATE, MS, MIN, clamp} = DSP;
+  const s = {tracks:null, starts:[0,0], lag:0, length:0, from:0, to:0, left:0, span:0,
+    pos:0, loop:true, match:true, side:'A', test:null, busy:false, demo:true};
+  const monitor = new Monitor();
+  const reports = createReports();
+  const wave = waveEditor(s, {select:selectRange, seek, refresh:refreshRange});
+  const signed = n => (n > 0 ? '+' : '') + Number(n.toFixed(3));
+  const sideNumber = () => (s.side === 'X' ? s.test?.actual : s.side) === 'B' ? 1 : 0;
+  const locked = () => s.busy || !!s.test;
+  const finished = () => !!s.test?.finished;
+  let notification, raf = 0, uploadSlot = null, lastVolume = 70;
+
+  function notify(message, error = false) {
+    const el = $('toast');
+    clearTimeout(notification);
+    el.textContent = message;
+    el.classList.toggle('error', error);
+    el.hidden = false;
+    notification = setTimeout(() => { el.hidden = true; }, error ? 5200 : 3200);
+  }
+  function controls() {
+    const disabled = locked();
+    for (const id of ['replaceA','replaceB','demo','import','in','out','all','offset','earlier','later','align','match','zero','start','rounds']) {
+      $(id).disabled = disabled;
+    }
+    const halted = s.busy || finished();
+    for (const id of ['play','home','loop','sideA','sideB','listenA','listenB']) $(id).disabled = halted;
+    $('sideX').disabled = !s.test || halted;
+    $('sideX').querySelector('i').hidden = !!s.test;
+    $('sideX').title = s.test ? '试听 X (X)' : '开始盲测后可试听 X';
+    $('busy').hidden = !s.busy;
+    $('startHint').hidden = !!s.test;
+    $('xHint').hidden = $('answerHint').hidden = !s.test;
+    $('waveHint').textContent = s.test ? '盲测中 · 选区锁定' : '单击定位 · 拖动选段';
+    $('standby').hidden = !!s.test;
+    $('trial').hidden = !s.test || finished();
+    $('finished').hidden = !finished();
+    $('finish').hidden = !s.test || finished();
+    $('history').hidden = !!s.test;
+    $('blindTitle').textContent = s.test && !finished() ? 'ABX 盲测中' : 'ABX 盲测';
+    $('blind').setAttribute('aria-label', s.test ? 'ABX 盲测进行中' : 'ABX 盲测');
+  }
+  function syncTransport() {
+    const active = !!monitor.pair;
+    drawIcon($('play').querySelector('i'), active ? 'pause' : 'play');
+    $('play').setAttribute('aria-label', active ? '暂停' : '播放');
+    $('loop').setAttribute('aria-pressed', String(s.loop));
+    for (const letter of 'ABX') {
+      const selected = s.side === letter;
+      $('side' + letter).setAttribute('aria-pressed', String(selected));
+      if (letter !== 'X') {
+        $('listen' + letter).setAttribute('aria-pressed', String(selected));
+        $('listen' + letter).parentElement.classList.toggle('active', selected);
+      }
+    }
+    displayTime();
+  }
+  function displayTime() {
+    $('clock').textContent = clockString(s.pos);
+    wave.marker();
+  }
+  function refreshRange() {
+    $('in').value = (s.from / RATE).toFixed(3);
+    $('out').value = (s.to / RATE).toFixed(3);
+    $('endTime').textContent = '/ ' + clockString(s.to);
+    $('endTime').title = '选区长度 ' + ((s.to - s.from) / RATE).toFixed(3) + ' 秒';
+    wave.selection();
+  }
+  function calibrate() {
+    s.cal = DSP.calibrate(s.tracks, s.starts, s.from, s.to, s.match);
+    const {levels, valid, gainDb, pad, short} = s.cal;
+    $('match').setAttribute('aria-checked', String(s.match));
+    function pct(db) { return db === null ? '0%' : clamp((db + 60) * 100 / 60, 0, 100) + '%'; }
+    levels.forEach((l, i) => {
+      const side = 'AB'[i];
+      $('level' + side).textContent = l === null ? '低于门限' : l.toFixed(1) + ' LUFS';
+      $('raw' + side).style.width = pct(l);
+      $('bar' + side).style.width = pct(l === null ? null : l + gainDb[i]);
+    });
+    const loud = levels[0] > levels[1] ? 0 : 1;
+    let text = '保留原始响度差';
+    if (s.match && !valid) text = '低于门限，已跳过匹配';
+    else if (s.match) text = Math.abs(gainDb[loud]) < .005 ? '两轨已等响' :
+      'AB'[loud] + ' 衰减 ' + Math.abs(gainDb[loud]).toFixed(2) + ' dB';
+    if (short) text += ' · 短段估计';
+    if (pad < -.001) text += ' · 共同 ' + pad.toFixed(1) + ' dB';
+    else if (valid && s.match && !short) text += ' · 目标 ' + Math.min(...levels).toFixed(1) + ' LUFS';
+    $('matchStatus').textContent = text;
+    monitor.switch(sideNumber(), s.cal.gains);
+  }
+  function tick() {
+    if (!monitor.pair) return;
+    s.pos = monitor.pair.frame();
+    if (!s.loop && s.pos >= s.to) { stop(); return; }
+    displayTime();
+    raf = requestAnimationFrame(tick);
+  }
+  function stop() {
+    cancelAnimationFrame(raf);
+    if (monitor.pair) s.pos = monitor.pair.frame();
+    monitor.stop();
+    syncTransport();
+  }
+  function playbackError() {
+    stop();
+    notify('无法启动音频输出。请在支持 Web Audio 的浏览器中重试。', true);
+  }
+  monitor.onError = playbackError;
+  function play() {
+    if (!s.tracks || s.busy || finished()) return;
+    if (s.pos >= s.to || s.pos < s.from) s.pos = s.from;
+    try {
+      monitor.play(s, sideNumber());
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+      syncTransport();
+    } catch { playbackError(); }
+  }
+  function seek(pos) {
+    if (s.busy || finished() || !s.tracks) return;
+    s.pos = clamp(Math.round(pos), s.from, s.to - 1);
+    if (monitor.pair) play();
+    else displayTime();
+  }
+  function listen(letter) {
+    if (s.busy || finished() || !s.tracks || (letter === 'X' && !s.test)) return;
+    s.side = letter;
+    if (monitor.pair) {
+      monitor.switch(sideNumber(), s.cal.gains);
+      syncTransport();
+    } else play();
+  }
+  function selectRange(left, right) {
+    if (locked() || !s.tracks) return;
+    left = clamp(Math.round(left), 0, s.length - MIN);
+    right = clamp(Math.round(right), left + MIN, s.length);
+    const playing = !!monitor.pair;
+    if (playing) stop();
+    s.from = left; s.to = right; s.pos = left;
+    refreshRange();
+    calibrate();
+    if (playing) play();
+    else displayTime();
+  }
+  function setLag(frames, method = '手动') {
+    if (locked() || !Number.isFinite(frames)) return;
+    const lag = clamp(Math.round(frames), MIN - s.tracks[0].length, s.tracks[1].length - MIN);
+    if (lag !== Math.round(frames)) notify('已限制偏移，至少保留 50 毫秒重叠。');
+    const playing = !!monitor.pair;
+    stop();
+    s.lag = lag;
+    const {starts, length} = DSP.common(...s.tracks, lag);
+    s.starts = starts; s.length = length;
+    s.left = s.from = s.pos = 0;
+    s.span = s.to = length;
+    $('offset').value = Number((lag / MS).toFixed(3));
+    $('alignStatus').textContent = method + ' · ' + (lag === 0 ? '起点一致' :
+      'B ' + (lag > 0 ? '提前 ' : '延后 ') + signed(Math.abs(lag) / MS).replace('+','') + ' ms');
+    $('offset').title = '正值提前 B，负值延后 B。当前偏移 ' + signed(lag) + ' 个采样点。';
+    refreshRange();
+    calibrate();
+    wave.draw();
+    syncTransport();
+    if (playing) play();
+  }
+  function autoAlign() {
+    if (locked()) return;
+    const result = DSP.align(...s.tracks);
+    if (result) {
+      setLag(result.lag, result.rough ? '粗对齐' : '自动');
+      notify(result.rough ? '仅匹配到包络，请试听并手动微调。' : '已对齐，选区恢复到两轨重叠部分。');
+    } else notify('未找到可靠的共同片段，保留当前偏移。请手动微调 B。', true);
+  }
+
+  function setFiles(tracks, demo) {
+    $('toast').hidden = true;
+    s.tracks = tracks; s.demo = demo;
+    s.side = 'A';
+    const sample = tracks.findIndex(t => t.generated);
+    $('demoFlag').hidden = sample < 0;
+    $('demoFlag').textContent = demo ? '合成示例' : 'AB'[sample] + ' 为示例';
+    for (const [i, track] of tracks.entries()) {
+      const side = 'AB'[i];
+      const name = $('name' + side);
+      name.textContent = track.name;
+      name.title = track.name;
+      $('info' + side).textContent = (track.length / RATE).toFixed(3) + ' s · ' + (track.channels === 2 ? '双声道' : '单声道');
+    }
+    const estimate = DSP.align(...tracks);
+    setLag(estimate?.lag || 0, estimate ? (estimate.rough ? '粗对齐' : '自动') : '未对齐');
+    if (!demo) {
+      if (estimate && !estimate.rough) notify('音频已载入，B 偏移 ' + signed(estimate.lag / MS) + ' ms。');
+      else notify(estimate ? '已按包络粗对齐，请试听并微调。' : '已载入，未发现可靠偏移。当前从两轨起点试听。');
+    }
+  }
+
+  function loadDemo() {
+    if (locked()) return;
+    stop();
+    s.match = true; s.loop = true;
+    const pair = synthPair().map((channels, i) => {
+      const buffer = new AudioBuffer({numberOfChannels:2, sampleRate:RATE, length:channels[0].length});
+      channels.forEach((ch, c) => buffer.copyToChannel(ch, c));
+      const track = DSP.analyze(buffer, i ? '明亮变声' : '柔和原声');
+      track.generated = true;
+      return track;
+    });
+    setFiles(pair, true);
+  }
+  function fileDialog(slot) {
+    if (locked()) return;
+    uploadSlot = slot;
+    $('files').multiple = slot === null;
+    $('files').value = '';
+    $('files').click();
+  }
+  async function importFiles(list, slot) {
+    if (locked() || !list.length) return;
+    const files = Array.from(list);
+    $('files').value = '';
+    if (files.length > 2) { notify('一次最多导入两段音频。', true); return; }
+    if (files.some(file => !file.size || file.size > 256 * 1024 * 1024)) {
+      notify('文件为空或超过 256 MiB，请换一个文件。', true); return;
+    }
+    stop();
+    s.busy = true;
+    controls();
+    const next = s.tracks.slice();
+    try {
+      // Decode locally at the clock rate shared by analysis, the timeline and both sources.
+      const decoder = new OfflineAudioContext(2, 1, RATE);
+      for (const [i, file] of files.entries()) {
+        let audio;
+        try { audio = await decoder.decodeAudioData(await file.arrayBuffer()); }
+        catch { throw Error('无法解码「' + file.name + '」。请检查文件或转为 WAV。'); }
+        next[files.length === 2 ? i : (slot ?? 0)] = DSP.analyze(audio, file.name);
+      }
+      s.busy = false;
+      setFiles(next, false);
+    } catch (err) {
+      notify(err.message + ' 原有音轨已保留。', true);
+    } finally {
+      s.busy = false;
+      controls();
+    }
+  }
+  function dropTarget(e) {
+    const track = e.target.closest?.('[data-slot]');
+    if (track) return Number(track.dataset.slot);
+    const rect = $('wave').getBoundingClientRect();
+    if (e.clientX >= rect.left && e.clientX < rect.right && e.clientY >= rect.top && e.clientY < rect.bottom) {
+      return e.clientY < rect.top + (rect.height + document.querySelector('.trackhint').offsetHeight) / 2 ? 0 : 1;
+    }
+    return null;
+  }
+  document.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (locked()) return;
+    const slot = dropTarget(e);
+    $('dropHint').textContent = e.dataTransfer.items.length === 2 ? '松开替换 A 和 B' : '松开替换 ' + (slot === 1 ? 'B' : 'A');
+    $('dropHint').hidden = false;
+  });
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('dropHint').hidden = true; });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    $('dropHint').hidden = true;
+    importFiles(e.dataTransfer.files, dropTarget(e));
+  });
+
+  function nextTrial() {
+    const test = s.test;
+    test.actual = 'AB'[crypto.getRandomValues(new Uint8Array(1))[0] & 1];
+    test.since = performance.now();
+    $('guessA').disabled = $('guessB').disabled = true;
+    const round = test.rows.length;
+    setTimeout(() => {
+      if (s.test === test && test.rows.length === round && !finished()) {
+        $('guessA').disabled = $('guessB').disabled = false;
+      }
+    }, 250);
+    const n = test.rows.length;
+    const text = document.createElement('strong');
+    text.textContent = (n + 1) + ' / ' + test.planned;
+    const steps = document.createElement('div');
+    for (let i = 0; i < test.planned; i++) {
+      const cell = document.createElement('i');
+      cell.className = i < n ? 'done' : (i === n ? 'now' : '');
+      steps.append(cell);
+    }
+    $('progress').replaceChildren(text, steps);
+    $('progress').setAttribute('aria-label', '第 ' + (n + 1) + ' 轮，共 ' + test.planned + ' 轮');
+    listen('X');
+  }
+  function startTest() {
+    if (locked() || !s.tracks || wave.dragging()) return;
+    if (!monitor.volume) { notify('请先解除静音，再开始盲测。'); return; }
+    if (!s.cal.valid) { notify('选区中有音轨低于响度门限，请先检查选区和素材。', true); return; }
+    $('toast').hidden = true;
+    const settings = {
+      tracks:s.tracks.map((t, i) => ({name:t.name, generated:!!t.generated, channels:t.channels, durationSec:t.length / RATE,
+        lufs:s.cal.levels[i], trimDb:s.cal.gainDb[i], skippedFrames:s.starts[i]})),
+      rate:RATE, inSec:s.from / RATE, outSec:s.to / RATE, bAdvanceFrames:s.lag, bAdvanceMs:s.lag / MS,
+      match:s.match, short:s.cal.short, padDb:s.cal.pad, initialVolume:monitor.volume,
+      initialLoop:s.loop, demo:s.demo
+    };
+    s.test = {planned:Number($('rounds').value), settings, rows:[], started:new Date().toISOString(), previous:s.side};
+    stop();
+    s.pos = s.from;
+    controls();
+    nextTrial();
+    $('wave').focus({preventScroll:true});
+  }
+  function conclude() {
+    stop();
+    s.test.finished = true;
+    delete s.test.actual;
+    $('doneMsg').textContent = '已提交 ' + s.test.rows.length + ' 轮，准备好查看答案了。';
+    controls();
+    $('reveal').focus({preventScroll:true});
+  }
+  function guess(letter) {
+    if (!s.test || finished()) return;
+    const test = s.test;
+    const elapsedMs = Math.round(performance.now() - test.since);
+    if ($('guessA').disabled) return;
+    if (monitor.context?.state !== 'running') { notify('请先播放 X。'); return; }
+    test.rows.push({actual:test.actual, guess:letter, elapsedMs});
+    if (test.rows.length === test.planned) conclude();
+    else nextTrial();
+  }
+  function clearTest() {
+    stop();
+    s.side = s.test.previous;
+    s.test = null;
+    s.pos = s.from;
+    controls();
+    syncTransport();
+  }
+  function reveal() {
+    if (!finished()) return;
+    const {planned, settings, rows, started} = s.test;
+    const partial = rows.length < planned;
+    const summary = DSP.score(rows);
+    if (partial) summary.p = null;
+    clearTest();
+    reports.add({app:'声鉴', version:1, started, completed:new Date().toISOString(),
+      settings, planned, partial, summary, rows});
+  }
+  let resumeTrial = false;
+  $('finish').onclick = () => {
+    if (!s.test || finished()) return;
+    resumeTrial = !!monitor.pair;
+    stop();
+    $('askText').textContent = s.test.rows.length
+      ? '已答 ' + s.test.rows.length + ' 轮。结束后可揭晓已提交的答案，当前轮不计分。'
+      : '还没有提交答案，结束后不会产生记录。';
+    $('ask').showModal();
+  };
+  $('ask').addEventListener('close', () => {
+    if (resumeTrial && s.test && !finished()) play();
+    resumeTrial = false;
+  });
+  $('confirmFinish').onclick = () => {
+    resumeTrial = false;
+    $('ask').close();
+    if (s.test.rows.length) conclude();
+    else clearTest();
+  };
+  $('start').onclick = startTest;
+  $('guessA').onclick = () => guess('A');
+  $('guessB').onclick = () => guess('B');
+  $('reveal').onclick = reveal;
+  $('help').onclick = () => $('guide').showModal();
+  for (const btn of document.querySelectorAll('.close')) btn.onclick = () => btn.closest('dialog').close();
+  for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+  });
+
+  $('demo').onclick = loadDemo;
+  $('import').onclick = () => fileDialog(null);
+  $('replaceA').onclick = () => fileDialog(0);
+  $('replaceB').onclick = () => fileDialog(1);
+  $('files').onchange = e => importFiles(e.target.files, uploadSlot);
+  $('align').onclick = autoAlign;
+  $('offset').onchange = e => {
+    if (e.target.value === '' || !Number.isFinite(e.target.valueAsNumber)) {
+      e.target.value = Number((s.lag / MS).toFixed(3)); return;
+    }
+    setLag(e.target.valueAsNumber * MS);
+  };
+  $('earlier').onclick = e => setLag(s.lag - MS * (e.shiftKey ? 10 : 1));
+  $('later').onclick = e => setLag(s.lag + MS * (e.shiftKey ? 10 : 1));
+  $('zero').onclick = () => setLag(0);
+  $('match').onclick = () => { if (!locked()) { s.match = !s.match; calibrate(); } };
+  function adjustRange(id) {
+    const val = $(id).valueAsNumber;
+    if (!Number.isFinite(val)) { refreshRange(); return; }
+    const point = Math.round(val * RATE);
+    if (id === 'in') selectRange(clamp(point, 0, s.to - MIN), s.to);
+    else selectRange(s.from, clamp(point, s.from + MIN, s.length));
+  }
+  $('in').onchange = () => adjustRange('in');
+  $('out').onchange = () => adjustRange('out');
+  $('all').onclick = () => { selectRange(0, s.length); wave.zoom(0); };
+  $('play').onclick = () => { if (monitor.pair) stop(); else play(); };
+  $('home').onclick = () => { seek(s.from); if (s.from < s.left || s.from >= s.left + s.span) wave.zoom(0); };
+  $('loop').onclick = () => {
+    s.loop = !s.loop;
+    if (monitor.pair) { s.pos = monitor.pair.frame(); play(); }
+    syncTransport();
+  };
+  for (const l of 'ABX') {
+    $('side' + l).onclick = () => listen(l);
+    if (l !== 'X') $('listen' + l).onclick = () => listen(l);
+  }
+  function level(value) {
+    monitor.level(value);
+    if (value > 0) lastVolume = value;
+    $('volume').value = value;
+    $('volume').style.setProperty('--level', value + '%');
+    $('volumeValue').textContent = value + '%';
+    $('volume').title = value === 0 ? '静音' : DSP.db(monitorVolume(value)).toFixed(1) + ' dB';
+    drawIcon($('mute').querySelector('i'), value === 0 ? 'mute' : 'volume');
+    $('mute').setAttribute('aria-pressed', String(value === 0));
+  }
+  $('volume').oninput = e => level(e.target.valueAsNumber);
+  $('mute').onclick = () => level(monitor.volume ? 0 : lastVolume);
+
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || s.busy || document.querySelector('dialog[open]')) return;
+    const key = e.key.toLowerCase();
+    if (e.target.matches('input[type=number]')) {
+      if (key === 'enter') { e.preventDefault(); e.target.blur(); }
+      if (key === 'escape') {
+        e.target.value = e.target.id === 'offset' ? Number((s.lag / MS).toFixed(3)) :
+          ((e.target.id === 'in' ? s.from : s.to) / RATE).toFixed(3);
+        e.target.blur();
+      }
+      return;
+    }
+    if (e.target.matches('select') && (key.startsWith('arrow') || key === 'enter' || key === ' ' || /^\d$/.test(key))) return;
+    if (e.target.matches('input[type=range]') && (key.startsWith('arrow') || key === 'home' || key === 'end')) return;
+    if (e.repeat && key !== 'arrowleft' && key !== 'arrowright') {
+      if (key === ' ' || key === 'enter') e.preventDefault();
+      return;
+    }
+    switch (key) {
+      case ' ': $('play').click(); break;
+      case 'a': case 'b': case 'x': listen(key.toUpperCase()); break;
+      case 'l': $('loop').click(); break;
+      case 'm': $('mute').click(); break;
+      case 'home': $('home').click(); break;
+      case 'g': $('all').click(); break;
+      case 'i': selectRange(Math.min(s.pos, s.to - MIN), s.to); break;
+      case 'o': selectRange(s.from, Math.max(s.pos, s.from + MIN)); break;
+      case 'arrowleft': case 'arrowright': seek(s.pos + (key === 'arrowleft' ? -1 : 1) * (e.shiftKey ? .05 : .5) * RATE); break;
+      case '+': case '=': wave.zoom(.5); break;
+      case '-': wave.zoom(2); break;
+      case '0': wave.zoom(0); break;
+      case 't': startTest(); break;
+      case '1': case '2': guess(key === '1' ? 'A' : 'B'); break;
+      case 'enter': if (finished()) reveal(); else return; break;
+      case '?': $('help').click(); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  window.addEventListener('pagehide', () => stop());
+  try {
+    level(monitor.volume);
+    loadDemo();
+    controls();
+  } catch (err) {
+    $('busy').hidden = true;
+    notify('音频初始化失败，请用新版 Chrome 或 Edge 打开。' + err.message, true);
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Clip Desk · 本地剪辑台</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="theme.css">
+<script defer src="desk.js"></script></head><body>
+<header>
+  <div class="brand"><img src="mark.svg" width="35" height="35" alt=""><h1>剪辑台</h1></div>
+  <i class="line"></i>
+  <button id="projects" class="transparent"><span id="currentName">读取草稿…</span><i data-icon="down"></i></button>
+  <button id="rename" class="icon" aria-label="重命名草稿" title="重命名草稿"><i data-icon="pen"></i></button>
+  <span id="saveText" role="status"></span>
+  <div class="spacer"></div>
+  <button id="help" class="icon" title="快捷键和帮助" aria-label="快捷键和帮助"><i data-icon="keys"></i></button>
+  <button id="history" class="transparent" aria-label="导出记录"><i data-icon="folder"></i><span>导出记录</span></button>
+  <button id="export" class="primary" aria-label="导出成片"><i data-icon="export"></i><span>导出成片</span></button>
+</header>
+<nav id="mobile"><button data-tab="browse" class="active">镜头库</button><button data-tab="view">预览与裁剪</button><button data-tab="cut">时间线</button></nav>
+<main data-screen="browse">
+  <section id="library" aria-label="镜头库">
+    <div class="toolbar">
+      <h2>镜头库</h2><span id="count" class="number">—</span>
+      <div class="spacer"></div>
+      <label id="search"><i data-icon="search"></i><input type="search" placeholder="搜名称、标签或编号" aria-label="搜索镜头" id="query" autocomplete="off"><kbd>/</kbd></label>
+      <label class="combo"><select id="source" aria-label="素材来源"><option value="">全部来源</option></select><i data-icon="down"></i></label>
+      <button id="faves" aria-label="只看收藏" title="只看收藏" aria-pressed="false"><i data-icon="heart"></i><span>收藏</span></button>
+    </div>
+    <div id="facets"><nav id="tags"></nav><div class="spacer"></div>
+      <button id="order" class="transparent" aria-label="切换排序"><i data-icon="sort"></i><span>素材顺序</span></button>
+    </div>
+    <div id="gallery" tabindex="0" aria-label="镜头列表"></div>
+    <div id="empty" hidden><i data-icon="search"></i><h3>没有匹配的镜头</h3><button id="resetFilter">查看全部</button></div>
+  </section>
+  <section id="monitor" aria-label="预览与裁剪">
+    <div class="monHead">
+      <span class="eyebrow" id="monitorMode">素材</span>
+      <h2 id="shotTitle"></h2>
+      <div class="spacer"></div>
+      <label class="combo" id="cropBox" title="局部取景，已有遮挡时请先撤回遮挡"><select id="crop" aria-label="局部取景">
+        <option value="">原画面</option><option value="top">上部 1.5×</option><option value="middle">居中 1.5×</option><option value="bottom">下部 1.5×</option><option value="detail">上部 2×</option>
+      </select><i data-icon="down"></i></label>
+      <button id="maskMode" title="在预览画面中画框，遮挡整个片段的固定位置" aria-pressed="false"><i data-icon="mask"></i><span>遮挡</span></button>
+      <button id="unmask" hidden title="撤销最后一个遮挡">撤回</button>
+      <button id="prev" class="icon" title="上一镜头" aria-label="上一镜头"><i data-icon="left"></i></button>
+      <button id="next" class="icon" title="下一镜头" aria-label="下一镜头"><i data-icon="right"></i></button>
+    </div>
+    <div id="screen">
+      <div id="aperture"><video id="player" muted playsinline preload="auto" tabindex="-1"></video></div>
+      <div id="maskLayer" aria-label="在画面内拖动进行遮挡"></div>
+      <div id="info"></div><button class="icon" id="full" title="全屏预览" aria-label="全屏预览"><i data-icon="full"></i></button>
+      <div id="loadError" hidden>预览加载失败，点击画面重试</div>
+    </div>
+    <div id="controls">
+      <div class="transport">
+        <button id="play" class="icon" aria-label="播放" title="播放或暂停 · 空格"><i data-icon="play"></i></button>
+        <button class="icon" id="stepL" aria-label="上一帧" title="上一帧 · ←"><i data-icon="stepL"></i></button>
+        <button class="icon" id="stepR" aria-label="下一帧" title="下一帧 · →"><i data-icon="stepR"></i></button>
+        <div class="time"><b id="position">00:00.00</b> <em>/</em> <span id="duration"></span></div>
+        <div class="spacer"></div>
+        <button class="icon" id="loop" title="循环播放选区" aria-label="循环播放选区" aria-pressed="false"><i data-icon="loop"></i></button>
+        <button class="icon" id="audio" aria-label="开启预览原声" title="预览声音 · M"><i data-icon="mute"></i></button>
+      </div>
+      <div id="strip" aria-label="镜头选区">
+        <div id="frames"></div><div id="selection"><span id="handleL" title="拖动入点"></span><span id="handleR" title="拖动出点"></span></div><div id="needle"></div>
+      </div>
+      <div class="trim">
+        <button id="in" title="将当前位置设为入点 · I"><i data-icon="in"></i>入点</button>
+        <button id="out" title="将当前位置设为出点 · O"><i data-icon="out"></i>出点</button>
+        <button class="icon" id="reset" aria-label="恢复整个镜头" title="恢复整个镜头"><i data-icon="reset"></i></button>
+        <div class="spacer"></div>
+        <button id="insert" class="primary"></button>
+      </div>
+      <div class="meta"><span id="bounds"></span><span id="clipNote"></span></div>
+    </div>
+  </section>
+  <section id="timeline" aria-label="时间线">
+    <div class="timelineHead">
+      <i data-icon="film"></i><h2>时间线</h2><span id="total"></span>
+      <button class="watch" id="watch"><i data-icon="play"></i>连播</button>
+      <div class="spacer"></div>
+      <span id="dragHint">拖动排序，点选片段微调</span>
+      <button id="undo" class="icon" title="撤销 · Ctrl Z" aria-label="撤销"><i data-icon="undo"></i></button>
+      <button id="redo" class="icon" title="重做 · Ctrl Y" aria-label="重做"><i data-icon="redo"></i></button>
+      <i class="line"></i>
+      <button id="clear" class="icon" title="清空时间线" aria-label="清空时间线"><i data-icon="trash"></i></button>
+    </div>
+    <div id="roll"></div>
+    <div id="emptyRoll" hidden>点镜头上的 <strong>＋</strong> 或拖到这里，开始剪辑</div>
+  </section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialogHead"><h2 id="dialogTitle"></h2><div class="spacer"></div><button class="icon" id="dismiss" aria-label="关闭"><i data-icon="x"></i></button></div><div id="panel"></div></dialog>
+<input type="file" accept="application/json,.json" id="upload" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>

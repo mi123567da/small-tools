@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="color-scheme" content="light">
+<title>图巡 · 图算法实验台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23007162'/%3E%3Cpath d='M6 23L14 8L25 21Z' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='14' cy='8' r='4' fill='%23ffb660'/%3E%3C/svg%3E">
+<style>/* TUXUN_STYLE */</style>
+</head>
+<body>
+<header class="mast"><div class="mast-inner">
+  <div class="brand">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 44 44" fill="none">
+      <rect x="1" y="1" width="42" height="42" rx="13" fill="var(--teal)"/>
+      <path d="M11 29L20 12L33 21L24 32L11 29" stroke="white" stroke-width="2.3" stroke-linejoin="round"/>
+      <g fill="white"><circle cx="11" cy="29" r="3.65"/><circle cx="33" cy="21" r="3.6"/><circle cx="24" cy="32" r="2.8"/></g>
+      <circle cx="20" cy="12" r="5" fill="var(--sun)" stroke="var(--teal)" stroke-width="1.7"/>
+    </svg>
+    <h1>图巡</h1><span>图算法实验台</span>
+  </div>
+  <nav aria-label="学习模式">
+    <button id="demoTab" aria-pressed="true"><i data-i="network"></i>算法演示</button>
+    <button id="quizTab" aria-pressed="false"><i data-i="pen"></i>随堂练习</button>
+  </nav>
+  <div class="file-tools">
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    <button id="importBtn" title="导入本地 JSON 地图" aria-label="导入地图"><i data-i="upload"></i><span>导入</span></button>
+    <button id="exportBtn" title="导出地图和回放进度" aria-label="导出地图"><i data-i="download"></i><span>导出</span></button>
+    <b class="sep"></b>
+    <button id="help" class="icon-btn" title="使用帮助与快捷键" aria-label="使用帮助"><i data-i="help"></i></button>
+  </div>
+</div></header>
+<main>
+  <section id="board" class="panel" aria-label="地图与回放">
+    <div class="toolrow">
+      <div class="map-group">
+        <button id="maps" aria-label="选择地图" aria-haspopup="dialog"><i data-i="map"></i><strong id="mapName"></strong><i data-i="down"></i></button>
+        <span id="mapInfo"></span>
+      </div>
+      <div class="edit-tools" role="group" aria-label="画布工具">
+        <button data-tool="select" title="选择、拖动或编辑（V）" aria-label="选择"><i data-i="pointer"></i><span>选择</span></button>
+        <button data-tool="point" title="空白处加点（N）" aria-label="加点"><i data-i="point"></i><span>加点</span></button>
+        <button data-tool="edge" title="依次点击两个顶点（E）" aria-label="连边"><i data-i="link"></i><span>连边</span></button>
+        <button data-tool="remove" title="点击顶点或边删除（X）" aria-label="删除"><i data-i="trash"></i><span>删除</span></button>
+        <b class="sep"></b>
+        <button id="undo" class="icon-btn" title="撤销编辑（Ctrl + Z）" aria-label="撤销编辑"><i data-i="undo"></i></button>
+        <button id="redo" class="icon-btn" title="重做编辑（Ctrl + Y）" aria-label="重做编辑"><i data-i="redo"></i></button>
+      </div>
+      <div class="locked-label" hidden><i data-i="lock"></i>练习用图</div>
+    </div>
+    <div class="canvas" id="canvas" data-tool="select">
+      <svg id="graph" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" aria-label="可编辑的无向带权图" role="group">
+        <g id="scenery" aria-hidden="true"></g>
+        <g id="links"></g>
+        <g id="vertices"></g>
+      </svg>
+      <div class="north" aria-hidden="true"><span>N</span><svg viewBox="0 0 24 26"><path d="M12 1L3 24L12 19Z"/><path d="M12 1L21 24L12 19Z" opacity=".44"/></svg></div>
+      <div id="toolHint" hidden></div>
+      <button id="emptyMap" hidden><i data-i="point"></i>添加第一个顶点</button>
+      <div class="zoom">
+        <button class="icon-btn" id="zoomIn" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+        <button class="icon-btn" id="zoomOut" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+        <button class="icon-btn" id="fit" title="复位视图" aria-label="复位视图"><i data-i="fit"></i></button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="playback">
+      <div class="timeline">
+        <span id="stepLabel">步骤 <b id="stepNo">0</b><span id="stepTotal"></span></span>
+        <input id="seek" type="range" min="0" max="0" value="0" aria-label="回放进度">
+      </div>
+      <div class="controls">
+        <button class="secondary" id="reset" title="回到第 0 步"><i data-i="reset"></i><span>重置</span></button>
+        <div class="transport" role="group" aria-label="推演控制">
+          <button class="icon-btn" id="first" title="回到开始（Home）" aria-label="回到开始"><i data-i="first"></i></button>
+          <button class="icon-btn" id="prev" title="上一步（←）" aria-label="上一步"><i data-i="prev"></i></button>
+          <button class="primary" id="play" title="播放或暂停（空格）"></button>
+          <button class="icon-btn" id="next" title="下一步（→）" aria-label="下一步"><i data-i="next"></i></button>
+          <button class="icon-btn" id="last" title="跳到结束（End）" aria-label="跳到结束"><i data-i="last"></i></button>
+        </div>
+        <label class="speed"><i data-i="speed"></i>
+          <select id="speed" aria-label="播放速度">
+            <option value="0.5">0.5×</option><option value="1" selected>1.0×</option>
+            <option value="1.5">1.5×</option><option value="2">2.0×</option><option value="3">3.0×</option>
+          </select><i data-i="down"></i>
+        </label>
+      </div>
+    </div>
+    <div id="quizCaption" hidden></div>
+  </section>
+  <aside class="panel" id="inspector" aria-label="推演详情">
+    <div id="settings">
+      <div class="algos" role="group" aria-label="选择算法">
+        <button data-algo="BFS">BFS</button>
+        <button data-algo="DFS">DFS</button>
+        <button data-algo="Dijkstra">Dijkstra</button>
+      </div>
+      <div class="endpoints">
+        <label class="endpoint"><span class="source-dot"></span>起点<span class="select-box"><select id="start" aria-label="起点"></select><i data-i="down"></i></span></label>
+        <button class="icon-btn" id="swap" title="对调起点与终点" aria-label="对调起点与终点"><i data-i="swap"></i></button>
+        <label class="endpoint"><span class="target-dot"></span>终点<span class="select-box"><select id="goal" aria-label="终点"></select><i data-i="down"></i></span></label>
+      </div>
+    </div>
+    <div id="explain" aria-live="polite" aria-atomic="true"></div>
+    <section id="ledger"></section>
+    <section id="pathbox"></section>
+  </aside>
+  <aside class="panel" id="quizPanel" aria-label="随堂练习" hidden></aside>
+</main>
+<footer>
+  <div id="tips"></div>
+  <button id="rules"><i data-i="book"></i>算法规则</button>
+</footer>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><button aria-label="关闭" class="icon-btn" id="close"><i data-i="close"></i></button></div>
+  <div id="dialogBody"></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<script>/* TUXUN_SCRIPT */</script>
+</body>
+</html>

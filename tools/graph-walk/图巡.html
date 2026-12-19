@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="color-scheme" content="light">
+<title>图巡 · 图算法实验台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23007162'/%3E%3Cpath d='M6 23L14 8L25 21Z' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='14' cy='8' r='4' fill='%23ffb660'/%3E%3C/svg%3E">
+<style>
+:root {
+  --teal:#087665; --deep:#075d51; --ink:#1d3637; --coal:#385052;
+  --muted:#5e7275; --faint:#708486; --rule:#dfe7e6; --fog:#f0f5f4;
+  --wash:#e5f4ef; --mint:#edf8f4; --white:#fff; --base:#f4f7f7;
+  --burnt:#a64a0e; --orange:#f1883c; --sun:#ffbd69; --cream:#fff2df;
+  --bad:#b83d34; --warn:#fff0ed; --dim:#7e9492;
+  --paper:#f8faf5; --land:#e8f2e4; --wood:#accbb1; --water:#d9efef;
+  --shore:#c8e6e5; --contour:#a5c6ab; --dots:#bdd2c8;
+  --street:#6f8685; --ghost:rgba(32,62,59,.08); --veil:rgba(255,255,255,.95);
+  --shadow:0 2px 5px rgba(23,53,50,.035);
+  --lift:0 10px 38px rgba(26,65,64,.12);
+  --font:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+  --digits:"Cascadia Mono",Consolas,monospace;
+  --edge:clamp(22px,3.25vw,66px); --rail:clamp(370px,30vw,454px);
+  --gap:clamp(16px,1.5vw,24px); --pad:clamp(17px,1.55vw,26px);
+  --top:74px; --top-gap:clamp(18px,2.7vh,31px); --foot:52px;
+  --row:clamp(33px,4.3vh,45px);
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,dl,dd,ol,ul {margin:0}
+body {color:var(--ink);background:var(--base);font:14px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select {font:inherit;color:inherit}
+button,select,input[type=range] {cursor:pointer;touch-action:manipulation}
+button,select {border:none;background:none;padding:0}
+button,.speed,.locked-label {display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button {min-height:34px;padding:0 11px;border-radius:8px;font-weight:500;transition:background .14s,color .14s}
+button:hover:not(:disabled) {color:var(--deep);background:var(--fog)}
+button:active:not(:disabled) {transform:translateY(1px)}
+button:disabled,select:disabled {cursor:default;opacity:.4}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible {outline:3px solid var(--sun);outline-offset:2px}
+[hidden] {display:none!important}
+h1,h2,h3,strong,b {font-weight:650}
+h2 {font-size:17px} h3 {font-size:15px}
+.icon {display:block;flex:none;vertical-align:middle}
+.icon-btn {width:34px;height:34px;padding:0;flex:none}
+.sep {display:block;height:20px;width:1px;background:var(--rule);margin:0 7px;flex:none}
+.primary {background:var(--teal);color:var(--white);min-height:39px;padding-inline:20px;font-weight:600}
+.primary:hover:not(:disabled) {background:var(--deep);color:var(--white)}
+.secondary,.speed {border:1px solid var(--rule);background:var(--white);color:var(--coal);border-radius:9px}
+.danger {color:var(--bad)}
+.danger:hover:not(:disabled) {background:var(--warn);color:var(--bad)}
+.mast {background:var(--white);border-bottom:1px solid var(--rule)}
+.mast-inner,main,footer {width:min(1660px,100% - 2 * var(--edge));margin:auto}
+.mast-inner,.brand,.file-tools,nav,.toolrow,.map-group,.edit-tools,.endpoints,.endpoint,.timeline,.transport,footer,.legend,.legend span,.section-name,.title-line,.dialog-head,.action-row {display:flex;align-items:center}
+.mast-inner {display:grid;grid-template-columns:1fr auto 1fr;min-height:calc(var(--top) - 1px)}
+.brand {gap:10px;white-space:nowrap}
+.brand h1 {font-size:24px;letter-spacing:.06em;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:800}
+.brand span {border-left:1px solid var(--rule);padding-left:15px;margin-left:4px;color:var(--muted);font-size:14px;letter-spacing:.05em}
+nav {align-self:stretch;gap:28px}
+nav button {position:relative;padding:0 8px;height:100%;font-size:15px;gap:9px;font-weight:600;color:var(--muted);border-radius:0}
+nav button:hover:not(:disabled) {background:none}
+nav button[aria-pressed=true] {color:var(--teal)}
+nav button[aria-pressed=true]::after {content:"";position:absolute;bottom:-1px;left:3px;right:3px;height:3px;background:var(--teal);border-radius:2px 2px 0 0}
+.file-tools {justify-self:end;gap:3px;color:var(--coal)}
+#help .icon {width:20px;height:20px}
+main {display:grid;grid-template-columns:minmax(0,1fr) var(--rail);gap:var(--gap);margin-top:var(--top-gap);align-items:stretch}
+.panel {background:var(--white);border:1px solid var(--rule);border-radius:17px;overflow:hidden;box-shadow:var(--shadow);min-width:0}
+#board {display:flex;flex-direction:column;min-height:clamp(620px,100dvh - var(--top) - var(--top-gap) - var(--foot),1030px)}
+.toolrow {justify-content:space-between;gap:8px;padding:0 16px 0 21px;min-height:66px}
+.map-group {gap:10px;min-width:0}
+#maps {margin-left:-7px;padding:0 7px;min-width:0;gap:9px}
+#maps:disabled {opacity:1}
+#maps:disabled .icon:last-child {display:none}
+#maps .icon:first-child {color:var(--teal);width:21px;height:21px}
+#maps .icon:last-child,.select-box .icon,.speed .icon:last-child {width:14px;height:14px;color:var(--muted)}
+#mapName {font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapInfo {font-size:12px;color:var(--muted);white-space:nowrap}
+.edit-tools {gap:2px;color:var(--coal)}
+.edit-tools button {gap:5px;padding-inline:9px}
+.edit-tools button[aria-pressed=true] {color:var(--teal);background:var(--wash);font-weight:600}
+.locked-label {color:var(--muted);font-size:13px}
+.canvas {position:relative;flex:1;overflow:hidden;isolation:isolate;background:var(--paper);border-block:1px solid var(--rule);user-select:none;-webkit-user-select:none}
+#graph {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#graph text {pointer-events:none;text-anchor:middle}
+#scenery {pointer-events:none}
+.parkland {fill:var(--land)}
+.island {stroke:var(--shore);stroke-width:9;fill:var(--paper)}
+.shore {stroke:var(--shore)}
+.waterline {stroke:var(--water)}
+.stream {stroke:var(--white);stroke-dasharray:9 19;stroke-linecap:round}
+.contour {stroke:var(--contour);stroke-width:1;opacity:.33}
+.grove {fill:var(--wood);color:var(--wood);opacity:.76}
+.walk {stroke:var(--white)}
+.walks {opacity:.95}
+.dot {fill:var(--dots);opacity:.65}
+.vertex,.link {cursor:pointer;outline:none}
+.vertex .disc {stroke:var(--coal);stroke-width:3;fill:var(--white);filter:drop-shadow(0 3px 2px var(--ghost))}
+.vertex .letter {font:700 26px/1 var(--font);fill:var(--ink)}
+.vertex .nickname {fill:var(--coal);font-weight:600;font-size:17px;paint-order:stroke;stroke:var(--paper);stroke-linejoin:round;stroke-width:6px}
+.vertex.done .disc {fill:var(--teal);stroke:var(--deep)}
+.vertex.done .letter {fill:var(--white)}
+.vertex.pending .disc {fill:var(--wash);stroke:var(--teal)}
+.vertex.pending .letter {fill:var(--deep)}
+.vertex.current .disc {fill:var(--sun);stroke:var(--burnt)}
+.vertex.current .letter {fill:var(--ink)}
+.vertex .ring {fill:none;stroke:var(--teal);stroke-width:3;opacity:0}
+.vertex.current .ring {opacity:.22;stroke:var(--orange);stroke-width:9}
+.vertex.selected .ring,.vertex:focus-visible .ring,.vertex:hover .ring {opacity:.65;stroke-width:4}
+.vertex .tag {fill:var(--teal);stroke:var(--white);stroke-width:1.7}
+.vertex .tag.end {fill:var(--burnt)}
+.vertex .tag-text {fill:var(--white);font-size:14.5px;font-weight:650}
+.link .line {stroke:var(--street);stroke-width:3.6;fill:none}
+.link .sleeve {stroke:var(--white);stroke-width:8;opacity:.9;fill:none}
+.link .hit {stroke:transparent;stroke-width:24;fill:none}
+.link .weight {fill:var(--white);stroke:var(--street);stroke-width:1.6}
+.link text {font:650 18.5px var(--digits);fill:var(--coal)}
+.link.traced .line {stroke:var(--teal);stroke-width:4}
+.link.traced .weight {stroke:var(--teal)}
+.link.chosen .line,.link.active .line {stroke:var(--teal);stroke-width:7}
+.link.chosen .weight {fill:var(--teal);stroke:var(--teal)}
+.link.chosen text {fill:var(--white)}
+.link.active .line {stroke:var(--orange)}
+.link.active .weight {fill:var(--cream);stroke:var(--orange);stroke-width:3}
+.link.active text {fill:var(--burnt)}
+.link:hover .line,.link:focus-visible .line {stroke:var(--orange);stroke-width:6}
+.canvas[data-tool=point] #graph {cursor:crosshair}
+.canvas[data-tool=remove] .vertex:hover .disc,.canvas[data-tool=remove] .link:hover .line {stroke:var(--bad)}
+.canvas.frozen .vertex,.canvas.frozen .link {cursor:inherit;pointer-events:none}
+.north {position:absolute;top:21px;right:24px;display:grid;justify-items:center;pointer-events:none;color:var(--muted);opacity:.8}
+.north span {font:700 12px var(--digits)} .north svg {width:18px;fill:currentColor}
+.zoom,.legend {position:absolute;bottom:17px;background:var(--veil);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow)}
+.zoom {left:18px;display:flex;align-items:center;gap:1px;padding:2px;color:var(--coal)}
+.zoom button {width:32px;height:30px;min-height:30px}
+#fit {margin-left:4px;position:relative}
+#fit::before {content:"";height:15px;position:absolute;left:-3px;border-left:1px solid var(--rule)}
+.legend {right:18px;gap:14px;padding:8px 14px;font-size:12px;color:var(--coal);pointer-events:none}
+.legend span {gap:6px}
+.legend b,.source-dot,.target-dot {display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--white);border:1.5px solid var(--street);flex:none}
+.legend .current {background:var(--sun);border-color:var(--orange)}
+.legend .pending {background:var(--wash);border-color:var(--teal)}
+.legend .done,.source-dot {background:var(--teal);border-color:var(--teal)}
+.target-dot {background:var(--burnt);border-color:var(--burnt)}
+.legend .chosen {border:none;height:3px;width:16px;border-radius:2px;background:var(--teal)}
+#toolHint,#emptyMap {position:absolute;left:50%;transform:translateX(-50%);box-shadow:var(--shadow);border:1px solid var(--rule);background:var(--veil);white-space:nowrap}
+#toolHint {top:12px;border-radius:30px;padding:6px 15px;color:var(--deep);font-size:13px;pointer-events:none}
+#emptyMap {top:43%;color:var(--teal);font-size:15px;padding:12px 22px}
+.playback {padding:18px var(--pad) 21px}
+.timeline {gap:20px}
+#stepLabel {flex:none;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+#stepNo {color:var(--teal);margin-left:4px;font:700 15px var(--digits)}
+#stepTotal {font-family:var(--digits)}
+#seek {appearance:none;display:block;margin:0;min-width:0;flex:1;background:transparent;height:20px;--progress:0%}
+#seek::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--teal) var(--progress),var(--rule) var(--progress));height:5px;border-radius:4px}
+#seek::-moz-range-track {background:linear-gradient(to right,var(--teal) var(--progress),var(--rule) var(--progress));height:5px;border-radius:4px}
+#seek::-webkit-slider-thumb {appearance:none;margin-top:-5px;width:15px;height:15px;border-radius:50%;background:var(--white);border:4px solid var(--teal);box-shadow:0 1px 4px var(--ghost)}
+#seek::-moz-range-thumb {width:9px;height:9px;border-radius:50%;background:var(--white);border:4px solid var(--teal)}
+.controls {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:13px}
+#reset {justify-self:start;min-height:36px}
+.speed {justify-self:end;position:relative;gap:4px;height:36px;padding:0 10px;font-size:13px;font-weight:600}
+.speed select,.select-box select {appearance:none;outline-offset:0}
+.speed select {padding:0 29px 0 35px;height:100%;margin:0 -10px;position:relative;z-index:1}
+.speed .icon {width:16px;position:absolute;left:10px;pointer-events:none}
+.speed .icon:last-child {left:auto;right:9px}
+.transport {gap:clamp(6px,1.1vw,18px)}
+.transport .icon-btn {height:38px;width:38px;color:var(--ink)}
+.transport .icon {width:20px;height:20px}
+.transport #first,.transport #last {color:var(--muted)}
+#play {min-width:115px;height:44px;border-radius:12px;font-size:15px;gap:9px;box-shadow:0 2px 3px var(--ghost)}
+#inspector,#quizPanel {display:flex;flex-direction:column;padding:var(--pad)}
+.algos {display:grid;grid-template-columns:repeat(3,1fr);background:var(--fog);padding:4px;border-radius:11px;gap:4px}
+.algos button {min-height:37px;font-size:15px;font-weight:650;color:var(--muted)}
+.algos button[aria-pressed=false]:hover:not(:disabled) {background:var(--white)}
+.algos button[aria-pressed=true]:hover:not(:disabled) {background:var(--deep);color:var(--white)}
+.algos button[aria-pressed=true] {background:var(--teal);color:var(--white);box-shadow:var(--shadow)}
+.endpoints {justify-content:space-between;gap:8px;margin:18px 0}
+.endpoint {flex:1;gap:7px;white-space:nowrap;color:var(--coal);font-size:13px;min-width:0}
+.source-dot,.target-dot {width:8px;height:8px}
+.select-box {display:flex;position:relative;align-items:center;flex:1;min-width:0}
+.select-box select {font-weight:600;background:var(--white);padding:0 23px 0 9px;height:36px;width:100%;border:1px solid var(--rule);border-radius:8px;color:var(--ink);text-overflow:ellipsis}
+.select-box select:hover,.speed:hover {border-color:var(--dim)}
+.select-box .icon {position:absolute;right:7px;pointer-events:none}
+#swap {color:var(--muted);width:27px}
+#explain {background:var(--mint);border:1px solid var(--wash);border-radius:12px;padding:14px 16px;min-height:111px}
+#explain .title-line {color:var(--deep)}
+#explain p {text-wrap:pretty;margin-top:7px;color:var(--coal);font-size:14px;line-height:1.73;overflow-wrap:anywhere}
+.section-name {gap:8px}
+.section-name .icon {color:var(--teal)}
+.title-line {justify-content:space-between;gap:10px}
+.title-line small,.muted,.sub {font-size:12px;font-weight:400;color:var(--muted)}
+#explain small {color:var(--teal);font-family:var(--digits);font-size:13px}
+#ledger {display:flex;flex-direction:column;flex:1;margin:21px 0 0;min-height:0}
+.table-scroll {margin-top:12px;position:relative;max-height:calc(var(--row) * 8 + 3px);overflow:auto;scrollbar-width:thin}
+table {width:100%;font-size:13px;table-layout:fixed;border-spacing:0;font-variant-numeric:tabular-nums}
+thead {position:sticky;top:0;z-index:1}
+td,th {height:var(--row);padding:0 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th {color:var(--muted);font-weight:500;background:var(--fog);font-size:12px}
+td {border-bottom:1px solid var(--fog)}
+th:first-child {border-radius:8px 0 0 8px}
+th:last-child {border-radius:0 8px 8px 0}
+td:first-child,th:first-child {text-align:left;width:33%;padding-left:12px}
+td:last-child,th:last-child {width:26%}
+td:first-child b {display:inline-block;width:22px;font-size:14px}
+td span {color:var(--muted);font-size:12px}
+td .num {font:600 14px var(--digits);color:var(--ink)}
+td .inf {font-size:18px;color:var(--muted)}
+tr.changed td {background:var(--cream)}
+tr.changed td .num {color:var(--burnt)}
+tr:last-child td {border:0}
+.status {font-size:12px;color:var(--muted);padding:2px 7px;border-radius:5px}
+.status.done {color:var(--deep);background:var(--wash)}
+.status.pending {color:var(--teal)}
+.status.current {color:var(--burnt);font-weight:600}
+#pathbox {padding-top:17px;border-top:1px solid var(--rule);margin-top:15px}
+#pathbox .metric {font-size:13px;color:var(--teal);font-weight:600}
+.pills {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.pills .icon {width:14px;color:var(--dim)}
+.pills b {font-size:14px;border-radius:8px;background:var(--fog);color:var(--coal);min-width:31px;height:31px;display:grid;place-items:center}
+.path b,.pills b.mark {background:var(--wash);color:var(--deep)}
+.pills .hop {display:inline-flex;gap:6px;align-items:center}
+.path > .hop:last-child b,.path > b:only-child {background:var(--teal);color:var(--white)}
+.path.empty b:not(:first-child) {color:var(--muted);background:var(--fog);border:1px dashed var(--dim)}
+.path.empty span {color:var(--muted);font-size:13px;margin-left:5px}
+.structure {margin-top:12px;background:var(--fog);border-radius:10px;padding:12px 14px;min-height:59px}
+.structure b {border:1px solid var(--rule);background:var(--white)}
+.structure .mark {background:var(--teal);color:var(--white)}
+.order {margin-top:19px}
+.order .pills {min-height:31px}
+.order p {margin-top:16px;color:var(--muted);font-size:13px;line-height:1.8}
+#ledger .blank {padding:30px 0;text-align:center;color:var(--muted)}
+footer {color:var(--muted);min-height:var(--foot);justify-content:space-between;font-size:13px;padding:0 2px}
+footer button {padding:0 4px;gap:6px;font-size:13px}
+footer .icon {width:16px}
+#tips {display:flex;align-items:center;gap:7px}
+kbd {display:inline-block;background:var(--white);border:1px solid var(--rule);border-radius:5px;font:12px/19px var(--font);padding:0 6px;text-align:center}
+kbd + kbd {margin-left:3px}
+
+
+/* Forms and practice */
+dialog {width:min(462px,94vw);max-height:min(88dvh,780px);padding:23px 25px 25px;border:none;border-radius:19px;color:var(--ink);background:var(--white);box-shadow:var(--lift)}
+dialog::backdrop {background:rgba(19,42,40,.34);backdrop-filter:blur(3px)}
+.dialog-head {justify-content:space-between;margin-bottom:18px}
+.dialog-head h2 {font-size:19px}
+#close {color:var(--muted);margin-right:-6px}
+.action-row {justify-content:flex-end;gap:9px;margin-top:23px}
+.action-row button {min-height:39px}
+.action-row .danger {margin-right:auto;padding-inline:6px}
+.action-row .secondary {padding-inline:16px}
+.field {display:block;font-weight:600}
+.field small {font-weight:400;color:var(--muted);margin-left:6px}
+.field input {display:block;width:100%;height:44px;border:1px solid var(--dim);border-radius:9px;background:var(--white);margin:9px 0 13px;padding:0 13px;font-weight:400;font-size:16px}
+#dialogBody article p {color:var(--coal);line-height:1.85;margin:4px 0 14px}
+#dialogBody article h3 {color:var(--deep)}
+#dialogBody .sub {line-height:1.75;margin:10px 0 0;font-size:13px}
+#error {color:var(--bad);font-size:13px;margin-top:9px}
+.roles {display:flex;gap:10px}
+.roles button {flex:1;min-height:38px;background:var(--fog)}
+.maplist {display:grid;gap:10px}
+.maplist button {justify-content:start;gap:15px;text-align:left;white-space:normal;padding:11px 13px;border:1px solid var(--rule);border-radius:12px}
+.maplist button:hover:not(:disabled) {background:var(--mint);border-color:var(--teal)}
+.maplist .icon:last-child {margin-left:auto;color:var(--muted)}
+.maplist strong {font-size:15px}
+.maplist small {display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.mini {flex:none;width:77px;height:49px;display:grid;place-items:center;padding:2px;border-radius:7px;overflow:hidden;background:var(--fog)}
+.mini.park {background:var(--land)}
+.mini.isles {background:var(--water)}
+.mini.ridge {background:var(--cream)}
+.mini svg:not(.icon) {width:100%;height:100%}
+.mini.paper .icon {margin:auto;color:var(--teal)}
+#notice {position:fixed;z-index:12;bottom:24px;left:50%;transform:translateX(-50%);color:var(--white);background:var(--ink);border-radius:12px;padding:12px 20px;box-shadow:var(--lift);pointer-events:none;max-width:min(460px,92vw);width:max-content}
+#quizCaption {padding:19px 24px 21px}
+#quizCaption p {margin-top:6px;color:var(--muted)}
+#quizPanel {gap:19px}
+#quizPanel .title-line span {color:var(--muted);font-size:13px}
+#quizPanel .title-line b {color:var(--teal)}
+.quiz-steps {display:grid;grid-template-columns:repeat(8,1fr);gap:7px}
+.quiz-steps button {padding:0;color:var(--muted);background:var(--fog);font-weight:650;border:1px solid transparent;min-height:32px}
+.quiz-steps .here {border:1.5px solid var(--teal);color:var(--deep);background:var(--mint)}
+.question span {color:var(--teal);font-size:13px;font-weight:600}
+.question h3 {margin-top:7px;font-size:17px;line-height:1.7}
+.options {display:grid;gap:10px}
+.options button {height:auto;min-height:50px;border:1px solid var(--rule);justify-content:start;padding:10px 13px;white-space:normal;text-align:left;gap:12px;border-radius:11px}
+.options b,.review-list b {display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:var(--fog);font-size:13px;font-weight:650;flex:none}
+.options button:disabled {opacity:1}
+.options .picked,.options .right {border-color:var(--teal);color:var(--deep);background:var(--mint)}
+.options .picked b,.options .right b {background:var(--teal);color:var(--white)}
+.options .wrong {border-color:var(--bad);color:var(--bad);background:var(--warn)}
+.options .icon {margin-left:auto}
+.feedback {padding:14px 16px;border-radius:11px}
+.feedback p {margin-top:5px;line-height:1.76;color:var(--coal)}
+.feedback.right,.quiz-steps .right,.review-list .right {color:var(--deep);background:var(--wash)}
+.feedback.wrong,.quiz-steps .wrong,.review-list .wrong {color:var(--bad);background:var(--warn)}
+.quiz-actions {display:flex;margin-top:auto;gap:10px}
+.quiz-actions button,#retry {min-height:44px;flex:1}
+#retry {flex:none;margin-top:auto}
+#reviewHead {padding-bottom:15px;color:var(--teal)}
+.score {text-align:center;padding:18px;background:var(--mint);color:var(--deep);border-radius:11px}
+.score strong {display:block;font:700 34px/1.55 var(--digits)}
+.score strong small {font-size:20px}
+.score p {font-size:13px}
+.review-list {display:grid;gap:6px}
+.review-list button {display:grid;grid-template-columns:32px .85fr 1fr auto 19px;align-items:center;text-align:left;padding:6px 7px;min-height:43px}
+.review-list strong {padding:3px 9px;font-size:12px;border-radius:6px}
+@media(min-width:941px) and (max-height:860px) {
+  :root {--top:64px;--top-gap:16px;--foot:44px;--pad:17px;--row:clamp(29px,4.1vh,35px)}
+  #board {min-height:max(565px,100dvh - var(--top) - var(--top-gap) - var(--foot))}
+  .toolrow {min-height:56px}
+  .playback {padding:13px var(--pad) 16px}
+  .controls {margin-top:9px}
+  .algos button {min-height:33px}
+  .endpoints {margin:13px 0}
+  .select-box select {height:33px}
+  #explain {min-height:94px;padding:11px 13px}
+  #explain p {margin-top:5px;font-size:13px;line-height:1.65}
+  #ledger {margin-top:14px}
+  .table-scroll {margin-top:9px}
+  #pathbox {margin-top:11px;padding-top:12px}
+  #pathbox .pills {margin-top:8px}
+  #quizPanel {gap:14px}
+  .feedback {padding:11px 13px;font-size:13px}
+  .options button {min-height:44px;padding-block:7px}
+  .question h3 {font-size:16px}
+  .zoom,.legend {bottom:12px}
+}
+@media(min-width:941px) and (max-height:745px) {
+  :root {--top:59px;--top-gap:12px;--foot:38px;--pad:14px;--row:28px}
+  .endpoints {margin:10px 0}
+  #explain {min-height:88px;padding-block:9px}
+  #ledger {margin-top:11px}
+  .table-scroll {margin-top:7px}
+  #pathbox {margin-top:9px;padding-top:9px}
+  #play {height:40px}
+  .playback {padding-block:11px 13px}
+  .controls {margin-top:8px}
+  .brand svg {height:35px;width:35px}
+  .zoom,.legend {bottom:9px}
+  .legend {padding:6px 12px}
+  #quizPanel {gap:12px}
+  .score {padding:9px}
+}
+@media(max-width:1180px) {
+  :root {--edge:20px;--rail:350px;--gap:14px}
+  .toolrow {padding-inline:15px 10px}
+  .map-group {gap:6px}
+  #mapInfo {display:none}
+  .edit-tools button {padding-inline:7px}
+  .transport {gap:6px}
+  .endpoint {gap:5px}
+  .endpoints {gap:5px}
+  .sep {margin-inline:4px}
+}
+@media(min-width:941px) and (max-width:1040px) {
+  :root {--edge:15px;--rail:338px;--pad:14px}
+  .edit-tools button {gap:3px;padding-inline:5px;font-size:13px}
+  .transport {gap:3px}
+  #play {min-width:95px}
+  .brand span {font-size:13px}
+  #reset span {display:none}
+}
+@media(max-width:940px) {
+  :root {--top:64px;--top-gap:16px;--edge:18px;--pad:17px;--row:37px}
+  .mast-inner {grid-template-columns:auto 1fr auto}
+  nav {justify-self:center;gap:12px}
+  .brand span {display:none}
+  .file-tools {gap:0}
+  .file-tools button {padding-inline:9px}
+  main {display:flex;flex-direction:column}
+  #board {min-height:0}
+  .canvas {flex:0 0 auto;aspect-ratio:1.68}
+  .toolrow {min-height:55px}
+  .playback {padding:13px 16px}
+  .controls {margin-top:7px}
+  .zoom,.legend {bottom:10px}
+  .zoom {left:12px}
+  .legend {right:12px}
+  .endpoints {margin:13px 0;gap:16px}
+  #explain {min-height:0}
+  #ledger {margin-top:14px}
+  #tips .sep,#tips span:not(:first-of-type) {display:none}
+  .transport {gap:9px}
+  .quiz-actions,#retry {margin-top:4px}
+  .question h3 {font-size:16px}
+  .pills,.pills .hop {gap:4px}
+  .pills b {min-width:28px;height:29px}
+  .pills .icon {width:12px}
+}
+@media(max-width:680px) {
+  :root {--edge:10px;--top-gap:10px;--gap:10px;--pad:13px;--foot:45px}
+  .mast-inner {grid-template-columns:auto 1fr;grid-template-rows:53px 39px}
+  .brand {gap:6px}
+  .brand svg {height:31px;width:31px}
+  .brand h1 {font-size:21px}
+  nav {grid-column:1/-1;grid-row:2;justify-self:stretch;justify-content:space-evenly;gap:0}
+  nav button {font-size:14px}
+  .file-tools {grid-row:1;grid-column:2}
+  .file-tools button {font-size:13px;gap:5px}
+  .toolrow {padding-inline:11px;min-height:51px;gap:4px}
+  .panel {border-radius:13px}
+  #maps {gap:5px}
+  #mapName {font-size:14px}
+  #maps .icon:first-child {width:18px}
+  .edit-tools {gap:2px}
+  .edit-tools button[data-tool] {flex-direction:column;font-size:10px;line-height:1.16;gap:2px;padding:3px 5px;min-width:33px}
+  .edit-tools .sep {margin-inline:1px}
+  .edit-tools .icon-btn {width:28px;padding:0}
+  .edit-tools .icon {width:16px;height:16px}
+  .canvas {aspect-ratio:1.32;min-height:240px}
+  #graph {height:calc(100% - 19px)}
+  .north {right:11px;top:9px}
+  .north span {font-size:10px}
+  .north svg {width:13px}
+  .legend,.zoom {bottom:6px;box-shadow:none}
+  .legend {right:7px;gap:8px;font-size:10px;padding:5px 7px}
+  .legend span {gap:3px}
+  .legend b {width:8px;height:8px}
+  .zoom {left:7px;height:29px;padding:0}
+  .zoom button {height:28px;min-height:28px;width:27px}
+  .zoom .icon {width:15px}
+  #toolHint {font-size:11px;padding:4px 10px;top:4px}
+  .vertex .letter {font-size:30px}
+  .vertex .nickname {font-size:23px}
+  .link text {font-size:23px}
+  .vertex .tag-text {font-size:18px}
+  .playback {padding:9px 11px 12px}
+  .controls {margin-top:6px}
+  .timeline {gap:12px}
+  #stepLabel {font-size:12px}
+  #stepNo {font-size:13px}
+  #reset {padding:0;width:32px;min-height:32px}
+  #reset span,.speed .icon:first-child {display:none}
+  #play {height:37px;min-height:37px;min-width:80px;padding-inline:12px;font-size:14px;border-radius:9px;gap:4px}
+  .transport .icon,.transport .icon-btn .icon {width:17px;height:17px}
+  .transport {gap:3px}
+  .transport .icon-btn {width:30px;height:33px}
+  .speed {font-size:12px;height:32px}
+  .speed select {padding-inline:7px 22px}
+  .speed .icon:last-child {right:5px}
+  .endpoints {gap:4px}
+  .algos button {min-height:33px;font-size:14px}
+  #explain {padding:11px 13px}
+  #explain p {font-size:13px}
+  footer,footer button {font-size:11px}
+  #tips {gap:3px}
+  #tips .icon {display:none}
+  dialog {padding:17px}
+  .maplist button {gap:9px;padding:9px}
+  .maplist small {font-size:12px}
+  .maplist .mini {width:64px}
+  #quizCaption {padding:12px 14px}
+  #quizCaption p {font-size:12px}
+  #quizPanel {gap:13px}
+  .options {gap:8px}
+  .options button {min-height:43px;padding:7px 12px}
+  #notice {bottom:10px;font-size:13px}
+}
+@media(max-width:375px) {
+  .edit-tools button[data-tool] {min-width:28px;padding-inline:4px}
+  #maps .icon:first-child,.source-dot,.target-dot,.transport #first,.legend span:last-child {display:none}
+  .endpoint {font-size:12px}
+  .select-box select {padding-left:6px;padding-right:19px}
+  #tips {max-width:69%}
+  .quiz-steps {gap:4px}
+}
+@media(prefers-reduced-motion:reduce) {
+  * {transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="mast"><div class="mast-inner">
+  <div class="brand">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 44 44" fill="none">
+      <rect x="1" y="1" width="42" height="42" rx="13" fill="var(--teal)"/>
+      <path d="M11 29L20 12L33 21L24 32L11 29" stroke="white" stroke-width="2.3" stroke-linejoin="round"/>
+      <g fill="white"><circle cx="11" cy="29" r="3.65"/><circle cx="33" cy="21" r="3.6"/><circle cx="24" cy="32" r="2.8"/></g>
+      <circle cx="20" cy="12" r="5" fill="var(--sun)" stroke="var(--teal)" stroke-width="1.7"/>
+    </svg>
+    <h1>图巡</h1><span>图算法实验台</span>
+  </div>
+  <nav aria-label="学习模式">
+    <button id="demoTab" aria-pressed="true"><i data-i="network"></i>算法演示</button>
+    <button id="quizTab" aria-pressed="false"><i data-i="pen"></i>随堂练习</button>
+  </nav>
+  <div class="file-tools">
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    <button id="importBtn" title="导入本地 JSON 地图" aria-label="导入地图"><i data-i="upload"></i><span>导入</span></button>
+    <button id="exportBtn" title="导出地图和回放进度" aria-label="导出地图"><i data-i="download"></i><span>导出</span></button>
+    <b class="sep"></b>
+    <button id="help" class="icon-btn" title="使用帮助与快捷键" aria-label="使用帮助"><i data-i="help"></i></button>
+  </div>
+</div></header>
+<main>
+  <section id="board" class="panel" aria-label="地图与回放">
+    <div class="toolrow">
+      <div class="map-group">
+        <button id="maps" aria-label="选择地图" aria-haspopup="dialog"><i data-i="map"></i><strong id="mapName"></strong><i data-i="down"></i></button>
+        <span id="mapInfo"></span>
+      </div>
+      <div class="edit-tools" role="group" aria-label="画布工具">
+        <button data-tool="select" title="选择、拖动或编辑（V）" aria-label="选择"><i data-i="pointer"></i><span>选择</span></button>
+        <button data-tool="point" title="空白处加点（N）" aria-label="加点"><i data-i="point"></i><span>加点</span></button>
+        <button data-tool="edge" title="依次点击两个顶点（E）" aria-label="连边"><i data-i="link"></i><span>连边</span></button>
+        <button data-tool="remove" title="点击顶点或边删除（X）" aria-label="删除"><i data-i="trash"></i><span>删除</span></button>
+        <b class="sep"></b>
+        <button id="undo" class="icon-btn" title="撤销编辑（Ctrl + Z）" aria-label="撤销编辑"><i data-i="undo"></i></button>
+        <button id="redo" class="icon-btn" title="重做编辑（Ctrl + Y）" aria-label="重做编辑"><i data-i="redo"></i></button>
+      </div>
+      <div class="locked-label" hidden><i data-i="lock"></i>练习用图</div>
+    </div>
+    <div class="canvas" id="canvas" data-tool="select">
+      <svg id="graph" viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" aria-label="可编辑的无向带权图" role="group">
+        <g id="scenery" aria-hidden="true"></g>
+        <g id="links"></g>
+        <g id="vertices"></g>
+      </svg>
+      <div class="north" aria-hidden="true"><span>N</span><svg viewBox="0 0 24 26"><path d="M12 1L3 24L12 19Z"/><path d="M12 1L21 24L12 19Z" opacity=".44"/></svg></div>
+      <div id="toolHint" hidden></div>
+      <button id="emptyMap" hidden><i data-i="point"></i>添加第一个顶点</button>
+      <div class="zoom">
+        <button class="icon-btn" id="zoomIn" title="放大" aria-label="放大"><i data-i="plus"></i></button>
+        <button class="icon-btn" id="zoomOut" title="缩小" aria-label="缩小"><i data-i="minus"></i></button>
+        <button class="icon-btn" id="fit" title="复位视图" aria-label="复位视图"><i data-i="fit"></i></button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="playback">
+      <div class="timeline">
+        <span id="stepLabel">步骤 <b id="stepNo">0</b><span id="stepTotal"></span></span>
+        <input id="seek" type="range" min="0" max="0" value="0" aria-label="回放进度">
+      </div>
+      <div class="controls">
+        <button class="secondary" id="reset" title="回到第 0 步"><i data-i="reset"></i><span>重置</span></button>
+        <div class="transport" role="group" aria-label="推演控制">
+          <button class="icon-btn" id="first" title="回到开始（Home）" aria-label="回到开始"><i data-i="first"></i></button>
+          <button class="icon-btn" id="prev" title="上一步（←）" aria-label="上一步"><i data-i="prev"></i></button>
+          <button class="primary" id="play" title="播放或暂停（空格）"></button>
+          <button class="icon-btn" id="next" title="下一步（→）" aria-label="下一步"><i data-i="next"></i></button>
+          <button class="icon-btn" id="last" title="跳到结束（End）" aria-label="跳到结束"><i data-i="last"></i></button>
+        </div>
+        <label class="speed"><i data-i="speed"></i>
+          <select id="speed" aria-label="播放速度">
+            <option value="0.5">0.5×</option><option value="1" selected>1.0×</option>
+            <option value="1.5">1.5×</option><option value="2">2.0×</option><option value="3">3.0×</option>
+          </select><i data-i="down"></i>
+        </label>
+      </div>
+    </div>
+    <div id="quizCaption" hidden></div>
+  </section>
+  <aside class="panel" id="inspector" aria-label="推演详情">
+    <div id="settings">
+      <div class="algos" role="group" aria-label="选择算法">
+        <button data-algo="BFS">BFS</button>
+        <button data-algo="DFS">DFS</button>
+        <button data-algo="Dijkstra">Dijkstra</button>
+      </div>
+      <div class="endpoints">
+        <label class="endpoint"><span class="source-dot"></span>起点<span class="select-box"><select id="start" aria-label="起点"></select><i data-i="down"></i></span></label>
+        <button class="icon-btn" id="swap" title="对调起点与终点" aria-label="对调起点与终点"><i data-i="swap"></i></button>
+        <label class="endpoint"><span class="target-dot"></span>终点<span class="select-box"><select id="goal" aria-label="终点"></select><i data-i="down"></i></span></label>
+      </div>
+    </div>
+    <div id="explain" aria-live="polite" aria-atomic="true"></div>
+    <section id="ledger"></section>
+    <section id="pathbox"></section>
+  </aside>
+  <aside class="panel" id="quizPanel" aria-label="随堂练习" hidden></aside>
+</main>
+<footer>
+  <div id="tips"></div>
+  <button id="rules"><i data-i="book"></i>算法规则</button>
+</footer>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><button aria-label="关闭" class="icon-btn" id="close"><i data-i="close"></i></button></div>
+  <div id="dialogBody"></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<script>
+'use strict';
+const Graph = (() => {
+  const algorithms = ['BFS', 'DFS', 'Dijkstra'];
+  const skins = ['park', 'isles', 'ridge', 'paper'];
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const limits = {nodes: 20, edges: 60, maxWeight: 999, name: 6, fileSize: 100 * 1024};
+  const key = (a, b) => a < b ? a + b : b + a;
+  const byId = (a, b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1;
+  const bounds = {left: 50, right: 910, top: 63, bottom: 462};
+  const inBounds = (x, y) => x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) >= 79;
+  const okText = (s, size) => typeof s === 'string' && [...s].length <= size
+    && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(s);
+
+  function check(input) {
+    const fail = message => {throw new Error(message)};
+    if (!input || input.format !== 'tuxun/1') fail('请使用图巡导出的 JSON 文件，版本为 tuxun/1。');
+    const {name, skin, nodes, edges, start, goal, algorithm, step} = input;
+    if (!okText(name, 18) || !name.trim() || !skins.includes(skin)) fail('地图名称或底图无效。');
+    if (!Array.isArray(nodes) || nodes.length > limits.nodes) fail('地图最多可有 20 个顶点。');
+    if (!Array.isArray(edges) || edges.length > limits.edges) fail('地图最多可有 60 条边。');
+    const ids = new Set(), pairs = new Set(), points = [];
+    for (const n of nodes) {
+      if (!n || typeof n.id !== 'string' || !/^[A-Z]$/.test(n.id) || ids.has(n.id)) fail('顶点编号必须是互不重复的大写英文字母。');
+      if (!okText(n.name, limits.name)) fail('顶点名称限 6 个字符。');
+      if (![n.x, n.y].every(Number.isFinite) || !inBounds(n.x, n.y)) fail('顶点坐标超出画布。');
+      if (!points.every(p => apart(p, n))) fail('有两个顶点过近，请调整坐标。');
+      points.push({id:n.id, name:n.name.trim(), x:n.x, y:n.y});
+      ids.add(n.id);
+    }
+    const links = edges.map(e => {
+      if (!e || !ids.has(e.a) || !ids.has(e.b)) fail('边引用了不存在的顶点。');
+      const id = key(e.a, e.b);
+      if (e.a === e.b || pairs.has(id)) fail('无向图不支持自环或重复边。');
+      if (!Number.isInteger(e.w) || e.w < 0 || e.w > limits.maxWeight) fail('边权必须是 0 至 999 的整数。');
+      pairs.add(id);
+      return {a:id[0], b:id[1], w:e.w};
+    });
+    if (![start, goal].every(v => ids.size ? ids.has(v) : v === null)) fail('起点或终点不在地图中。');
+    if (!algorithms.includes(algorithm) || !Number.isInteger(step) || step < 0) fail('算法或回放步数无效。');
+    const map = {format:'tuxun/1', name:name.trim(), skin, nodes:points.sort(byId), edges:links, start, goal, algorithm, step};
+    if (step >= simulate(map).length) fail('回放步数超过了这张图的实际步数。');
+    return map;
+  }
+
+  function makeMap(name, skin, nodes, edges) {
+    const points = nodes.map(([name, x, y], i) => ({id:letters[i], name, x, y}));
+    return check({format:'tuxun/1', name, skin, nodes:points,
+      edges:edges.map(([k, w]) => ({a:k[0], b:k[1], w})),
+      start:points[0]?.id ?? null, goal:points.at(-1)?.id ?? null, algorithm:'Dijkstra', step:0});
+  }
+
+  function preset(skin) {
+    if (skin === 'park') return makeMap('青屿公园', skin, [
+      ['西门',106,260], ['花圃',281,106], ['茶室',285,406], ['钟塔',475,244],
+      ['书屋',658,103], ['松林',674,402], ['东门',854,251]
+    ], [['AB',5], ['AC',2], ['BD',2], ['BE',4], ['CD',2], ['CF',8],
+        ['DE',3], ['DF',4], ['EF',2], ['EG',5], ['FG',1]]);
+    if (skin === 'isles') return makeMap('潮汐群岛', skin, [
+      ['渡口',105,241], ['北岸',282,106], ['盐田',273,398], ['灯塔',464,239],
+      ['沙洲',700,138], ['栈桥',655,393], ['孤港',849,285]
+    ], [['AB',3], ['AC',3], ['BD',4], ['CD',2], ['BC',1], ['EF',2], ['FG',3], ['EG',6]]);
+    if (skin === 'ridge') return makeMap('云岭步道', skin, [
+      ['山脚',100,256], ['竹径',295,106], ['石阶',295,406], ['索道',503,107],
+      ['清泉',503,405], ['望亭',666,254], ['云顶',858,254]
+    ], [['AB',2], ['AC',2], ['BD',0], ['CE',0], ['DF',3], ['EF',3], ['FG',1], ['DE',2]]);
+    return makeMap('空白画布', 'paper', [], []);
+  }
+
+  // Events are snapshots so playback, seeking and questions always use the same history.
+  function simulate(map) {
+    const {algorithm, nodes, edges, start} = map;
+    const ids = nodes.map(n => n.id).sort();
+    const adj = Object.fromEntries(ids.map(id => [id, []]));
+    const dist = Object.fromEntries(ids.map(id => [id, Infinity]));
+    const prev = Object.fromEntries(ids.map(id => [id, null]));
+    for (const {a, b, w} of edges) {
+      adj[a].push({id:b, w});
+      adj[b].push({id:a, w});
+    }
+    Object.values(adj).forEach(ns => ns.sort(byId));
+    const frames = [], done = [], pending = [], order = [];
+    const save = (kind, title, reason, current=null, edge=null, focus=current) => {
+      frames.push({kind, title, reason, current, edge, focus,
+        dist:{...dist}, prev:{...prev}, done:[...done], pending:[...pending], order:[...order]});
+    };
+    if (!start) {
+      save('empty', '从一个顶点开始', '选择「加点」并点击画布，再用「连边」连接两个顶点。');
+      return frames;
+    }
+    dist[start] = 0;
+    if (algorithm === 'Dijkstra') {
+      pending.push(start);
+      save('init','初始化距离',`从 ${start} 出发，到自身的距离为 0。其余顶点暂时记为 ∞，每次选出距离最小的待选点。`,start);
+      while (pending.length) {
+        pending.sort((a,b) => dist[a]-dist[b] || a.charCodeAt(0)-b.charCodeAt(0));
+        const u = pending.shift();
+        const ties = pending.filter(v => dist[v] === dist[u]);
+        done.push(u);
+        order.push(u);
+        const why = ties.length ? `${[u,...ties].join('、')} 同为最小值 ${dist[u]}，按字母顺序先选 ${u}。`
+          : `${u} 的暂定距离 ${dist[u]} 最小。所有边权都非负，之后不会找到更短的路。`;
+        save('settle',`确定 ${u} 的最短距离`,why,u);
+        for (const {id:v,w} of adj[u]) {
+          if (done.includes(v)) continue;
+          const d = dist[u]+w, old = dist[v];
+          const formula = `${dist[u]} + ${w} = ${d}`;
+          if (d < old) {
+            dist[v] = d;
+            prev[v] = u;
+            if (!pending.includes(v)) pending.push(v);
+            const compare = old === Infinity ? `首次到达 ${v}` : `比原来的 ${old} 更短`;
+            save('relax',`更新 ${v} 的距离`,`经 ${u} 到 ${v}，${formula}。${compare}，把 ${v} 的前驱记为 ${u}。`,u,key(u,v),v);
+          } else {
+            const compare = d === old ? `与已有距离相同，保留先找到的前驱 ${prev[v]}` : `大于已有距离 ${old}，保留原路线`;
+            save('keep',`保留 ${v} 的距离`,`经 ${u} 到 ${v}，${formula}。${compare}。`,u,key(u,v),v);
+          }
+        }
+      }
+    } else if (algorithm === 'BFS') {
+      pending.push(start);
+      order.push(start);
+      save('init','起点入队',`${start} 位于第 0 层。入队时就标记为已发现，按先进先出逐层扩展，不考虑边权。`,start);
+      while (pending.length) {
+        const u = pending.shift();
+        done.push(u);
+        save('dequeue',`${u} 出队`,`取出队首 ${u}，按字母顺序检查它的邻点。新发现的点追加到队尾。`,u);
+        for (const {id:v} of adj[u]) {
+          if (dist[v] !== Infinity) {
+            // One explanation for each cross edge, without repeating the parent edge.
+            if (!done.includes(v)) save('seen',`跳过 ${v}`,`${v} 已经在队列中。首次入队时已找到边数最少的路径，无需重复入队。`,u,key(u,v),v);
+            continue;
+          }
+          dist[v] = dist[u]+1;
+          prev[v] = u;
+          pending.push(v);
+          order.push(v);
+          save('enqueue',`${v} 入队`,`从 ${u} 首次发现 ${v}。经过的边数加 1，${v} 在第 ${dist[v]} 层，排到队尾。`,u,key(u,v),v);
+        }
+      }
+    } else {
+      pending.push(start);
+      order.push(start);
+      save('init','起点入栈',`先访问 ${start}。总从栈顶选字母最小的未访问邻点，走不通时沿原路回退。`,start);
+      while (pending.length) {
+        const u = pending.at(-1);
+        const next = adj[u].find(n => dist[n.id] === Infinity);
+        if (next) {
+          const v = next.id;
+          prev[v] = u;
+          dist[v] = dist[u]+1;
+          pending.push(v);
+          order.push(v);
+          save('push',`深入到 ${v}`,`${v} 是 ${u} 尚未访问的邻点中字母最小的。把 ${v} 压入栈顶，继续向深处走。`,v,key(u,v));
+        } else {
+          pending.pop();
+          done.push(u);
+          const v = pending.at(-1);
+          save('pop',`${u} 出栈`,`${u} 已没有未访问的邻点。${v ? `回到 ${v}，寻找下一条分支。` : '栈已空，回溯结束。'}`,v ?? null,v ? key(u,v) : null,u);
+        }
+      }
+    }
+    const missing = ids.filter(v => dist[v] === Infinity);
+    const end = algorithm === 'Dijkstra' ? '没有可确定的新顶点' : algorithm === 'BFS' ? '队列已空' : '所有分支已回溯';
+    const summary = missing.length ? `从 ${start} 无法到达 ${missing.join('、')}。`
+      : algorithm === 'DFS' ? '已访问所有顶点。首次发现的路径未必最短。' :
+        algorithm === 'BFS' ? '每个顶点的层数就是从起点出发的最少边数。' : '所有顶点的最短距离均已确定。';
+    save('end',algorithm === 'Dijkstra' ? '计算完成' : '遍历完成',`${end}。${summary}`);
+    return frames;
+  }
+
+  function route(frame, goal) {
+    if (!goal || !Number.isFinite(frame.dist[goal])) return [];
+    const out = [];
+    for (let v = goal; v; v = frame.prev[v]) out.unshift(v);
+    return out;
+  }
+
+  return {algorithms, skins, letters, limits, key, byId, bounds, inBounds, apart, okText, check, preset, simulate, route};
+})();
+if (typeof module === 'object' && module.exports) module.exports = Graph;
+
+const icons = {
+  network:'<path d="M6 7l10 9M6 17l10-9"/><circle cx="5" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="18" cy="18" r="3"/>',
+  pen:'<path d="M14 5l5 5M3 21l5-1 13-13-5-5L3 15zM13 21h8"/>',
+  upload:'<path d="M12 15V3m-5 5l5-5 5 5M4 14v5a1 1 0 001 1h14a1 1 0 001-1v-5"/>',
+  download:'<path d="M12 3v12m-5-5l5 5 5-5M4 14v5a1 1 0 001 1h14a1 1 0 001-1v-5"/>',
+  help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 115.1 1.6c-1 1.5-2.4 1.3-2.4 3.2M12 17h.01"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  map:'<path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/>',
+  pointer:'<path d="M4 3l16 9-7 1-3 7z" fill="currentColor" stroke-width="1.3"/>',
+  point:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/>',
+  link:'<circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M7.5 16L16.5 8"/>',
+  trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+  undo:'<path d="M9 4L3 10l6 6M3 10h11a6 6 0 016 6v3"/>',
+  redo:'<path d="M15 4l6 6-6 6m6-6H10a6 6 0 00-6 6v3"/>',
+  reset:'<path d="M3 4v6h6M4 10a8.5 8.5 0 118 10 8 8 0 01-7-4"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',
+  minus:'<path d="M5 12h14"/>',
+  fit:'<path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/>',
+  first:'<path d="M5 5v14M18 5L9 12l9 7z" fill="currentColor"/>',
+  last:'<path d="M19 5v14M6 5l9 7-9 7z" fill="currentColor"/>',
+  prev:'<path d="M15 5l-7 7 7 7" stroke-width="2.6"/>',
+  next:'<path d="M9 5l7 7-7 7" stroke-width="2.6"/>',
+  play:'<path d="M6 4l13 8-13 8z" fill="currentColor"/>',
+  pause:'<path d="M7.5 5v14M16.5 5v14" stroke-width="4"/>',
+  speed:'<path d="M3 18a10 10 0 1118 0M12 14l5-5"/><circle cx="12" cy="14" r="1.6"/>',
+  swap:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
+  close:'<path d="M6 6l12 12M6 18L18 6"/>',
+  lamp:'<path d="M9 17c0-4-4-4-4-9a7 7 0 0114 0c0 5-4 5-4 9zM10 21h4"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/>',
+  route:'<circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h10a3 3 0 000-6H6a3 3 0 010-6h10"/>',
+  book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+  arrow:'<path d="M4 12h15m-6-6l6 6-6 6"/>',
+  check:'<path d="M4 13l5 5L20 6"/>',
+  layers:'<path d="M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  flag:'<path d="M5 21V3q4-2 8 0t8 0v10q-4 2-8 0t-8 0"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 7h.01M12 11v6"/>'
+};
+function icon(id,size=18) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true">${icons[id]}</svg>`;
+}
+
+// Each landscape is drawn in graph coordinates. The overdraw covers wide viewports.
+function landscape(skin) {
+  const field = (fill) => `<rect x="-1200" y="-1200" width="3360" height="2960" fill="${fill}"/>`;
+  const path = (d,cls,w=0) => `<path d="${d}" class="${cls}" ${w?`stroke-width="${w}" fill="none"`:''}/>`;
+  const grove = (x,y,s=1) => `<use href="#grove" transform="translate(${x},${y}) scale(${s})"/>`;
+  const parkland = d => path(d,'parkland');
+  function river(d,w) {
+    return path(d,'shore',w+10)+path(d,'waterline',w)
+       +path(d,'stream',1.9);
+  }
+  function contours(x,y,angle,sw,sh,n) {
+    let s = `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${sw} ${sh})" class="contour" fill="none">`;
+    for(let i=1;i<=n;i++) {
+      const k=i*0.21;
+      s+=`<path transform="scale(${k})" vector-effect="non-scaling-stroke" d="M-118 -14C-97 -89 -48 -60 -12 -74C56 -99 137 -55 117 10C100 58 74 47 39 64C-11 87 -65 82 -81 53C-88 36 -128 27 -118 -14Z"/>`;
+    }
+    return s+'</g>';
+  }
+  const walkways = (...paths) => `<g class="walks">${paths.map(d=>path(d,'walk',8)).join('')}</g>`;
+  let scenery = `<defs>
+    <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.16" class="dot"/></pattern>
+    <pattern id="waves" width="96" height="56" patternUnits="userSpaceOnUse"><path d="M15 20q6 4 12 0t12 0M60 46q6 4 12 0t12 0" stroke="white" stroke-width="2" fill="none" opacity=".65"/></pattern>
+    <g id="tree"><path d="M0-22l-10 16h4l-7 10h26L6-6h4z"/><path d="M0 1v7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g>
+    <g id="grove" class="grove"><use href="#tree" transform="translate(-14 10) scale(.72)"/><use href="#tree" transform="translate(11 -4) scale(1.05)"/><use href="#tree" transform="translate(27 10) scale(.60)"/></g>
+  </defs>`;
+  scenery+=field('var(--paper)');
+  if (skin==='park') {
+    scenery+=parkland('M-80 10Q48-56 194 0C240 50 177 112 98 118S-41 235 -80 191Z')
+      +parkland('M574 578C540 506 631 473 715 472S790 396 859 397Q949 377 1030 330V653Z')
+      +parkland('M869-120C675-10 795 118 905 106S1041 170 1099 103V-105Z')
+      +parkland('M-123 504C28 441 96 407 142 450S205 525 296 534L324 680H-105Z')
+      +contours(28,3,-24,1.04,.82,9)+contours(951,539,-35,1.43,1.23,10)
+      +walkways('M-300 302Q-50 369 199 201T523 -100','M-130 509Q94 349 270 431T576 325Q629 195 1078 362',
+        'M716 -60Q702 126 770 170T1014 156','M600 -70Q444 119 565 236T488 628')
+      +river('M462-200C537-66 341 21 387 126S605 244 509 353S328 444 381 741',54)
+      +grove(90,72,1.09)+grove(178,29,.65)+grove(878,66,.9)+grove(827,460,1.15)+grove(902,422,.72)+grove(115,460,.77);
+  } else if(skin==='isles') {
+    scenery+=field('var(--water)')+field('url(#waves)');
+    const island = d=>path(d,'island');
+    scenery+=island('M-116-80C22 34 153 -56 296-1S441 99 518 142S590 325 479 367S386 512 225 491S87 374 -33 408Q-78 421-116 507Z')
+      +island('M648-110C707 26 560 84 622 208S552 306 556 424S793 580 1034 496V-131Z')
+      +island('M413 500q82-82 96 24t-96-24Z')
+      +parkland('M137 237Q91 81 211 82T342 215Q188 317 137 237Z')
+      +parkland('M764 122Q833 4 1020 136V264Q820 263 764 122Z')
+      +contours(203,140,-26,.73,.85,6)+contours(908,93,15,.79,.72,7)
+      +grove(180,134)+grove(375,329,.7)+grove(823,119)+grove(737,437,.88);
+  } else if (skin==='ridge') {
+    scenery+=parkland('M-89-116H1075V92C808 130 755 236 641 160S243 140 181 190S-39 200 -89 200Z')
+      +parkland('M-104 434Q188 292 326 433T724 393L1190 211V840H-120Z')
+      +contours(82,25,-8,1.28,1.04,11)+contours(801,46,-23,1.14,1.08,10)
+      +contours(201,583,-27,1.5,1.5,10)+contours(905,479,-35,1.2,1.08,10)
+      +river('M-97 419Q210 241 320 271T659 306T1034 155',28)
+      +grove(76,108)+grove(203,63,.68)+grove(728,83)+grove(830,139,.63)
+      +grove(108,418,.8)+grove(732,399,.8)+grove(788,468,1.12);
+  }
+  return scenery + field('url(#grid)');
+}
+
+// Answers are fixed, independently worked examples. The step points into the same
+// trace that the explorer uses. Each answer can be checked in the live replay.
+const questions = [
+  {
+    skin:'park', algorithm:'BFS', step:3, prompt:'从 A 出发，刚检查完 A 的所有邻点时，队列里从队首到队尾依次是什么？',
+    choices:['C、B','B、C','A、B、C','B、D、E'], answer:1,
+    why:'A 已经出队。按字母顺序先把 B 入队，再把 C 入队。BFS 不会因为 AC 较轻就先选 C。'
+  },
+  {
+    skin:'park', algorithm:'BFS', step:15, prompt:'从 A 到 G，BFS 第一次找到的路径经过几条边？',
+    choices:['2 条','4 条','3 条','5 条'], answer:2,
+    why:'G 在第 3 层。沿前驱反向追踪可得 A → B → E → G，共 3 条边。'
+  },
+  {
+    skin:'park', algorithm:'DFS', step:3, prompt:'从 A 开始深度优先遍历，每次选字母最小的未访问邻点。第 4 个访问的顶点是哪个？',
+    choices:['C','D','E','F'], answer:0,
+    why:'先访问 A、B、D。D 的邻点中 B 已访问，剩下的 C、E、F 中应先访问 C。'
+  },
+  {
+    skin:'park', algorithm:'DFS', step:7, prompt:'从 A 出发，沿 DFS 首次到达 G 后，G 没有新邻点。弹出 G 后，栈顶是哪个顶点？',
+    choices:['A','D','F','E'], answer:3,
+    why:'到达顺序为 A、B、D、C、F、E、G。G 出栈后回到它的父节点 E。'
+  },
+  {
+    skin:'park', algorithm:'Dijkstra', goal:'F', step:10, prompt:'从 A 出发，目前到 F 的距离是 10。刚确定 D 的距离为 4，用边 DF 更新后，到 F 的距离是多少？',
+    choices:['4','8','10','12'], answer:1,
+    why:'经 D 到 F 的距离为 4 + 4 = 8，比原来的 10 小。因此前驱改为 D，距离改为 8。'
+  },
+  {
+    skin:'park', algorithm:'Dijkstra', step:19, prompt:'从西门 A 到东门 G，最小的路径权重是多少？',
+    choices:['3','8','9','14'], answer:2,
+    why:'走 A → C → D → F → G，总权重是 2 + 2 + 4 + 1 = 9。BFS 找到的 3 条边路线权重为 14。'
+  },
+  {
+    skin:'ridge', algorithm:'Dijkstra', goal:'F', step:12, prompt:'从 A 出发，经 D 和经 E 到 F 的距离都为 5。按图巡的并列规则，F 最终保留谁作为前驱？',
+    choices:['D','E','B','没有前驱'], answer:0,
+    why:'零权边使 D 和 E 的距离都为 2。按字母顺序先确定 D，经 E 得到等长路径时不改前驱。'
+  },
+  {
+    skin:'isles', algorithm:'Dijkstra', step:10, prompt:'从渡口 A 出发，计算结束时孤港 G 的距离是多少？',
+    choices:['0','5','9','∞（不可达）'], answer:3,
+    why:'A 只能到达 B、C、D。G 在另一块连通区域中，距离保持为 ∞，也没有前驱。'
+  }
+];
+if(typeof module === 'object' && module.exports) module.exports = questions;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const id = value => document.getElementById(value);
+const safe = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (x,min,max) => Math.max(min,Math.min(x,max));
+const copy = obj => structuredClone(obj);
+const names = {BFS:'广度优先遍历', DFS:'深度优先遍历', Dijkstra:'单源最短路径'};
+const title = (i,t) => `<h3 class="section-name">${icon(i,18)}${t}</h3>`;
+const boxTitle = (i,t,detail='') => `<div class="title-line">${title(i,t)}<small>${detail}</small></div>`;
+const view = id('graph'), modal = id('modal');
+const camera = {z:1,x:480,y:280};
+const undoStack = [], redoStack = [];
+let map = Graph.preset('park'), trace = Graph.simulate(map);
+let mode = 'demo', savedDemo = null, tool = 'select', linking = null;
+let timer = 0, noticeTimer = 0, gesture = null;
+let qIndex = 0, choice = null, results = [], summary = false;
+const frame = () => trace[map.step];
+const node = v => map.nodes.find(n => n.id === v);
+const edge = k => map.edges.find(e => Graph.key(e.a,e.b) === k);
+const last = () => trace.length-1;
+const inDemo = () => mode==='demo';
+const inQuiz = () => mode==='quiz';
+function displayedRoute() {
+  const f=frame(), target=Graph.route(f,map.goal);
+  if(target.length || !map.step || f.kind==='end')return target;
+  const via=f.kind==='pop'?f.current:f.focus;
+  return Graph.route(f,via);
+}
+const canDecide = () => map.start===map.goal || map.algorithm!=='Dijkstra' || frame().done.includes(map.goal);
+const pct = (part,total) => total ? part*100/total : 0;
+const label = v => v ? `${v}${node(v).name ? ' '+node(v).name : ''}` : '—';
+const pillList = (vs, mark='', arrow=true) => vs.map((v,i)=>{
+  const item=`<b class="${v===mark?'mark':''}">${v}</b>`;
+  return i && arrow ? `<span class="hop">${icon('arrow',14)}${item}</span>` : item;
+}).join('');
+function tell(message) {
+  clearTimeout(noticeTimer);
+  id('notice').textContent=message;
+  id('notice').hidden=false;
+  noticeTimer=setTimeout(()=>id('notice').hidden=true,3100);
+}
+
+function setCamera(z=1,x=480,y=280) {
+  camera.z=clamp(z,1,2.8);
+  const w=960/camera.z, h=560/camera.z;
+  camera.x=clamp(x,w/2,960-w/2);
+  camera.y=clamp(y,h/2,560-h/2);
+  view.setAttribute('viewBox',`${camera.x-w/2} ${camera.y-h/2} ${w} ${h}`);
+  id('zoomIn').disabled=camera.z>=2.8;
+  id('zoomOut').disabled=camera.z<=1;
+}
+function zoom(factor) {
+  setCamera(camera.z*factor,camera.x,camera.y);
+}
+function position(e) {
+  return new DOMPoint(e.clientX,e.clientY).matrixTransform(view.getScreenCTM().inverse());
+}
+function amendPosition(p, v = null) {
+  const {left,right,top,bottom}=Graph.bounds;
+  const pos={x:clamp(Math.round(p.x),left,right),y:clamp(Math.round(p.y),top,bottom)};
+  return map.nodes.every(n=>n.id===v || Graph.apart(pos,n)) ? pos : null;
+}
+
+// Bend lines away from intermediate vertices, then place the weight near the
+// midpoint with a penalty for overlapping nearby names, vertices and weights.
+function lineShape(a,b,placed,w) {
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  const obstacles=map.nodes.filter(n=>n!==a && n!==b).map(n=>({
+    n,t:((n.x-a.x)*dx+(n.y-a.y)*dy)/(len*len)
+  })).filter(o=>o.t>0 && o.t<1);
+  let bend=0,best=Infinity;
+  const at = (t,k) => ({
+    x:a.x+t*dx-4*t*(1-t)*dy*k/len,
+    y:a.y+t*dy+4*t*(1-t)*dx*k/len
+  });
+  for(const k of [0,62,-62,110,-110,168,-168]) {
+    const mid=at(.5,k);
+    let cost=Math.abs(k)*.04+(!Graph.inBounds(mid.x,mid.y)?3:0);
+    for(const {n,t} of obstacles) {
+      const p=at(t,k);
+      cost+=Math.max(0,41-Math.hypot(n.x-p.x,n.y-p.y));
+    }
+    if(cost<best) {best=cost;bend=k}
+    if(!cost)break;
+  }
+  const cx=(a.x+b.x)/2-2*dy*bend/len,cy=(a.y+b.y)/2+2*dx*bend/len;
+  const d=`M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`;
+  let badge;
+  best=Infinity;
+  for(const t of [.5,.43,.57,.36,.64,.29,.71,.22,.78]) {
+    const p=at(t,bend);
+    let cost=Math.abs(t-.5)*12;
+    for(const n of map.nodes) {
+      cost+=Math.max(0,47-Math.hypot(n.x-p.x,n.y-p.y))*2;
+      if(n.name && Math.abs(n.y+46-p.y)<23 && Math.abs(n.x-p.x)<n.name.length*9+18)cost+=25;
+      if([map.start,map.goal].includes(n.id) && Math.abs(n.y-46-p.y)<25 && Math.abs(n.x-p.x)<41)cost+=25;
+    }
+    for(const n of placed)cost+=Math.max(0,44-Math.hypot(n.x-p.x,n.y-p.y))*2;
+    if(cost<best) {best=cost;badge=p}
+    if(!cost)break;
+  }
+  placed.push(badge);
+  return {d,x:badge.x,y:badge.y,width:Math.max(32,String(w).length*12+13)};
+}
+
+function draw() {
+  const f=frame(), path=displayedRoute(), placed=[];
+  const routeLinks = path.slice(1).map((v,i)=>Graph.key(path[i],v));
+  const controls = inDemo() ? 'role="button" tabindex="0"' : 'role="img"';
+  id('links').innerHTML=map.edges.map(({a,b,w})=>{
+    const k=Graph.key(a,b), {d,x,y,width}=lineShape(node(a), node(b), placed,w);
+    const cls=[f.prev[a]===b || f.prev[b]===a?'traced':'',routeLinks.includes(k)?'chosen':'',f.edge===k?'active':''].join(' ');
+    return `<g class="link ${cls}" data-edge="${k}" ${controls} aria-label="${a} 到 ${b}，权重 ${w}">
+      <path d="${d}" class="hit"/><path d="${d}" class="sleeve"/><path d="${d}" class="line"/>
+      <g transform="translate(${x} ${y})"><rect class="weight" x="${-width/2}" y="-15" width="${width}" height="30" rx="10"/><text y="6.2">${w}</text></g></g>`;
+  }).join('');
+  id('vertices').innerHTML=map.nodes.map(n=>{
+    const v=n.id, state = f.current===v?'current':f.done.includes(v)?'done':f.pending.includes(v)?'pending':'';
+    const both=map.start===v && map.goal===v;
+    const tag=both?'起终点':v===map.start?'起点':v===map.goal?'终点':'';
+    const tagW=both?64:49;
+    const tx=clamp(n.x,Math.min(70,n.name.length*9+3),960-Math.min(70,n.name.length*9+3))-n.x;
+    return `<g class="vertex ${state} ${linking===v?'selected':''}" data-v="${v}" transform="translate(${n.x} ${n.y})" ${controls} aria-label="顶点 ${safe(label(v))} ${tag}">
+      <circle class="ring" r="32"/><circle class="disc" r="26"/><text y="9" class="letter">${v}</text>
+      ${n.name ? `<text x="${tx}" class="nickname" y="51">${safe(n.name)}</text>`:''}
+      ${tag ? `<rect x="${-tagW/2}" y="-59" width="${tagW}" height="24" rx="8" class="tag ${tag==='终点'?'end':''}"/><text y="-42" class="tag-text">${tag}</text>`:''}
+    </g>`;
+  }).join('');
+  id('emptyMap').hidden=!!map.nodes.length || tool==='point' || !inDemo();
+}
+function renderTool() {
+  id('canvas').dataset.tool=tool;
+  id('canvas').classList.toggle('frozen',!inDemo());
+  $$('button[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
+  id('undo').disabled=!undoStack.length;
+  id('redo').disabled=!redoStack.length;
+  const hint={select:'',point:'点击空白处放置顶点',edge:linking?`已选 ${linking}，再点另一个顶点`:'依次点击要连接的两个顶点',remove:'点击要删除的顶点或边'}[tool];
+  id('toolHint').hidden=!hint;
+  id('toolHint').textContent=hint;
+}
+function renderSelectors() {
+  const options=map.nodes.map(n=>`<option value="${n.id}">${safe(label(n.id))}</option>`).join('') || '<option value="">—</option>';
+  for(const which of ['start','goal']) {
+    id(which).innerHTML=options;
+    id(which).value=map[which] || '';
+    id(which).disabled=!map.nodes.length;
+  }
+  id('swap').disabled=map.start===map.goal;
+  $$('[data-algo]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(b.dataset.algo===map.algorithm));
+    b.title=names[b.dataset.algo];
+  });
+}
+
+function renderInfo() {
+  const f=frame(), dijkstra=map.algorithm==='Dijkstra', bfs=map.algorithm==='BFS';
+  const path=displayedRoute(), finished=f.kind==='end';
+  id('explain').innerHTML=boxTitle('lamp',f.title,`第 ${map.step} 步`)+`<p>${f.reason}</p>`;
+  if (!map.nodes.length) {
+    id('ledger').innerHTML=boxTitle('table','顶点记录')+'<p class="blank">还没有顶点</p>';
+    id('pathbox').innerHTML=boxTitle('route','路径')+'<p class="sub">添加顶点后即可选择起点和终点。</p>';
+    return;
+  }
+  if(dijkstra) {
+    const was=$('.table-scroll')?.scrollTop || 0;
+    const rows=map.nodes.map(n=>{
+      const v=n.id, found=f.dist[v]!==Infinity, done=f.done.includes(v);
+      const state=done?'done':found?'pending':'';
+      let status=done?'已确定':found?'待选':finished?'不可达':'未发现';
+      const focus=f.focus===v;
+      return `<tr data-row="${v}" class="${focus?'changed':''}">
+        <td title="${safe(label(v))}"><b>${v}</b><span>${safe(n.name)}</span></td>
+        <td>${found?`<span class="num">${f.dist[v]}</span>`:'<span class="inf">∞</span>'}</td>
+        <td>${f.prev[v] || '—'}</td><td><span class="status ${state}">${status}</span></td></tr>`;
+    });
+    id('ledger').innerHTML=boxTitle('table','距离表',`已确定 ${f.done.length} / ${map.nodes.length}`)+
+      `<div class="table-scroll"><table><thead><tr><th>顶点</th><th>距离</th><th>前驱</th><th>状态</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    const scroller=$('.table-scroll'), focus=$('tr.changed');
+    scroller.scrollTop=was;
+    if(focus && scroller.scrollHeight>scroller.clientHeight) {
+      if(focus.offsetTop<was+focus.offsetHeight)scroller.scrollTop=focus.offsetTop-focus.offsetHeight;
+      else if(focus.offsetTop+focus.offsetHeight>was+scroller.clientHeight)scroller.scrollTop=focus.offsetTop+focus.offsetHeight-scroller.clientHeight;
+    }
+  } else {
+    const next=bfs?f.pending[0]:f.pending.at(-1);
+    const queue=f.pending.length?pillList(f.pending,next,false):`<span class="muted">${bfs?'队列':'栈'}为空</span>`;
+    id('ledger').innerHTML=boxTitle('layers',bfs?'队列':'递归栈',bfs?'左侧为队首 · 先进先出':'右侧为栈顶 · 后进先出')+
+      `<div class="structure pills">${queue}</div>
+        <div class="order">${boxTitle('network',bfs?'发现顺序':'访问顺序',`${f.order.length} / ${map.nodes.length} 个顶点`)}
+        <div class="pills">${pillList(f.order,f.current)}</div>
+        <p>${bfs?'每个点首次入队时被发现。BFS 按层遍历，优先找到边数最少的路径。':'每个点首次入栈时被访问。DFS 优先沿一条分支深入，首次找到的路径可能更长。'}</p></div>`;
+  }
+  const destination=path.at(-1), preview=!!destination && destination!==map.goal;
+  const t=preview ? `到 ${destination} 的路径` : dijkstra ? (path.length && !canDecide()?'暂定路径':'最短路径') : bfs?'最少边数路径':'首次到达路径';
+  const cost=path.length ? (dijkstra?`总权重 ${f.dist[destination]}`:`${path.length-1} 条边`) : '';
+  const metric=preview ? `${cost} · ${map.goal} 尚未到达` : cost;
+  const line=path.length ? pillList(path) : `<b>${map.start}</b>${icon('arrow',14)}<b>${map.goal}</b><span>${finished?'不可达':'尚未到达'}</span>`;
+  id('pathbox').innerHTML=`<div class="title-line">${title('route',t)}<span class="metric">${metric}</span></div>
+    <div class="path pills ${path.length?'':'empty'}">${line}</div>`;
+}
+
+function renderPlay() {
+  id('play').innerHTML=timer?icon('pause')+'暂停':icon('play')+(map.step===last() && last()?'重播':'播放');
+  id('play').disabled=!last();
+  for (const key of ['prev','first','reset']) id(key).disabled=!map.step && !timer;
+  for (const key of ['next','last']) id(key).disabled=map.step===last();
+  id('seek').max=last();
+  id('seek').value=map.step;
+  id('seek').disabled=!last();
+  id('seek').style.setProperty('--progress',pct(map.step,last())+'%');
+  id('stepNo').textContent=String(map.step).padStart(2,'0');
+  id('stepTotal').textContent=' / '+String(last()).padStart(2,'0');
+}
+function refreshStep() {
+  draw();
+  renderPlay();
+  if(!inQuiz()) renderInfo();
+}
+function renderScene() {
+  const demo=inDemo(), quiz=inQuiz(), isD=map.algorithm==='Dijkstra';
+  id('notice').hidden=true;
+  id('demoTab').setAttribute('aria-pressed',String(demo));
+  id('quizTab').setAttribute('aria-pressed',String(!demo));
+  id('importBtn').disabled=id('exportBtn').disabled=!demo;
+  id('maps').disabled=!demo;
+  id('mapName').textContent=map.name;
+  id('mapInfo').textContent=`${map.nodes.length} 点 · ${map.edges.length} 边`;
+  if (id('scenery').dataset.skin!==map.skin) {
+    id('scenery').dataset.skin=map.skin;
+    id('scenery').innerHTML=landscape(map.skin);
+  }
+  $('.edit-tools').hidden=!demo;
+  $('.locked-label').hidden=demo;
+  $('.playback').hidden=quiz;
+  id('quizCaption').hidden=!quiz;
+  id('quizPanel').hidden=!quiz;
+  id('inspector').hidden=quiz;
+  id('settings').hidden=!demo;
+  id('legend').hidden=quiz;
+  id('legend').innerHTML=[['current','当前'],['pending',isD?'待选':map.algorithm==='BFS'?'队内':'栈内'],['done',isD?'已确定':map.algorithm==='BFS'?'已出队':'已回溯'],['chosen','路径']]
+    .map(([key,text])=>`<span><b class="${key}"></b>${text}</span>`).join('');
+  id('tips').innerHTML=demo?`${icon('info')}<span>拖动顶点调整位置，点击顶点或边可编辑</span><b class="sep"></b><span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>←</kbd><kbd>→</kbd> 逐步执行</span>`:
+    `${icon('info')}<span>练习使用独立地图，回到算法演示可继续之前的进度</span>`;
+  id('reviewHead')?.remove();
+  if(mode==='review') {
+    id('inspector').insertAdjacentHTML('afterbegin',`<div id="reviewHead" class="title-line"><strong>第 ${qIndex+1} 题 · ${map.algorithm}</strong><button class="secondary" id="toQuiz">返回答题</button></div>`);
+    id('toQuiz').onclick=()=>showQuestion(qIndex);
+  }
+  if(quiz) renderQuiz();
+  renderSelectors();
+  renderTool();
+  refreshStep();
+}
+
+function stop() {
+  clearInterval(timer);
+  timer=0;
+  renderPlay();
+}
+function seek(to) {
+  stop();
+  map.step=clamp(to,0,last());
+  refreshStep();
+}
+function startTimer() {
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    if(map.step<last()) map.step++;
+    if(map.step===last())stop();
+    refreshStep();
+  },1500/Number(id('speed').value));
+  renderPlay();
+}
+function play() {
+  if(!last() || inQuiz())return;
+  if(timer) {stop();return}
+  if(map.step===last())seek(0);
+  if(inDemo()) selectTool('select');
+  startTimer();
+}
+function selectTool(name) {
+  stop();
+  linking=null;
+  tool=name;
+  renderTool();
+  draw();
+}
+function resumeFrom(next, resetCamera=false) {
+  stop();
+  linking=null;
+  map=next;
+  trace=Graph.simulate(map);
+  if(resetCamera)setCamera();
+  renderScene();
+}
+function remember(before) {
+  undoStack.push(before);
+  if(undoStack.length>60)undoStack.shift();
+  redoStack.length=0;
+}
+function edit(action,reset=true) {
+  const before=copy(map);
+  action();
+  if (reset)map.step=0;
+  remember(before);
+  resumeFrom(map);
+}
+function replaceMap(next) {
+  remember(copy(map));
+  tool='select';
+  resumeFrom(next,true);
+}
+function undo(redo=false) {
+  const from=redo?redoStack:undoStack;
+  if(!inDemo() || !from.length)return;
+  (redo?undoStack:redoStack).push(copy(map));
+  tool='select';
+  resumeFrom(from.pop(),true);
+}
+function changeAlgorithm(algorithm) {
+  if(algorithm===map.algorithm)return;
+  tool='select';
+  resumeFrom({...map,algorithm,step:0});
+}
+function changeEnds(start,goal) {
+  tool='select';
+  resumeFrom({...map,start,goal,step:start===map.start?map.step:0});
+}
+
+function dialog(name,body) {
+  stop();
+  id('dialogTitle').textContent=name;
+  id('dialogBody').innerHTML=body;
+  modal.showModal();
+  modal.scrollTop=0;
+}
+function mapDialog() {
+  const hints=['11 条边，比较最少边数与最小权重','两个连通分量，观察不可达顶点','零权边和等长路径，观察并列规则','从零搭建自己的无向带权图'];
+  dialog('选择地图',`<div class="maplist">${Graph.skins.map((skin,i)=>{
+    const choice=Graph.preset(skin);
+    const mini=choice.edges.map(({a,b})=>{
+      const n=choice.nodes.find(n=>n.id===a),p=choice.nodes.find(n=>n.id===b);
+      return `<path d="M${n.x} ${n.y}L${p.x} ${p.y}" stroke="var(--teal)" stroke-width="13"/>`;
+    }).join('')+choice.nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="36" fill="${n.id==='A'?'var(--orange)':'var(--teal)'}"/>`).join('');
+    return `<button data-preset="${skin}"><span class="mini ${skin}">${mini?`<svg viewBox="0 0 960 520">${mini}</svg>`:icon('plus',25)}</span>
+      <span><strong>${choice.name}</strong><small>${hints[i]}</small></span>${icon('next',16)}</button>`;
+  }).join('')}</div><p class="sub">切换会载入原始地图。可撤销切换，长期保留请先导出。</p>`);
+  $$('[data-preset]').forEach(b=>b.onclick=()=>{
+    const next=Graph.preset(b.dataset.preset);
+    next.algorithm=map.algorithm;
+    modal.close();
+    replaceMap(next);
+    if(next.skin==='paper')selectTool('point');
+  });
+}
+function vertexDialog(v,pos=null) {
+  const adding=!!pos;
+  if(adding && map.nodes.length>=Graph.limits.nodes) return tell('最多可添加 20 个顶点。');
+  const name=adding?'':node(v).name;
+  dialog(`${adding?'添加':'编辑'}顶点 ${v}`,`<form id="editor">
+    <label class="field">顶点名称 <small>可选，最多 6 个字符</small>
+      <input id="pointName" placeholder="如 北门" value="${safe(name)}" maxlength="12" autocomplete="off">
+    </label>
+    ${adding?'':`<div class="roles"><button type="button" id="asStart" ${map.start===v?'disabled':''}><span class="source-dot"></span>设为起点</button><button type="button" id="asGoal" ${map.goal===v?'disabled':''}><span class="target-dot"></span>设为终点</button></div>`}
+    <p id="error" role="alert"></p>
+    <div class="action-row">${adding?'':`<button type="button" id="removeItem" class="danger">${icon('trash',16)}删除顶点</button>`}
+      <button type="button" class="secondary" id="cancel">取消</button><button type="submit" class="primary">${adding?'添加顶点':'保存'}</button></div></form>`);
+  id('pointName').select();
+  id('cancel').onclick=()=>modal.close();
+  function save(role) {
+    const value=id('pointName').value.trim();
+    if(!Graph.okText(value,6)) {id('error').textContent='请输入不超过 6 个字符的名称。';return}
+    modal.close();
+    if(adding) {
+      edit(()=>{
+        map.nodes.push({id:v,name:value,...pos});
+        map.nodes.sort(Graph.byId);
+        if(!map.start)map.start=v;
+        if(map.nodes.length<=2)map.goal=v;
+      });
+    } else {
+      if(value!==name)edit(()=>{node(v).name=value},false);
+      if(role==='start')changeEnds(v,map.goal);
+      if(role==='goal')changeEnds(map.start,v);
+    }
+  }
+  id('editor').onsubmit=e=>{e.preventDefault();save()};
+  if(!adding) {
+    id('asStart').onclick=()=>save('start');
+    id('asGoal').onclick=()=>save('goal');
+    id('removeItem').onclick=()=>{modal.close();removeItem(v,null)};
+  }
+}
+function edgeDialog(k) {
+  const existing=edge(k), [a,b]=k;
+  if(!existing && map.edges.length>=Graph.limits.edges) return tell('最多可添加 60 条边。');
+  dialog(`${existing?'编辑边':'连接顶点'} ${a} — ${b}`,`<form id="editor" novalidate>
+    <label class="field">边的权重 <small>0 至 999 的整数</small>
+      <input id="weight" type="number" min="0" max="999" step="1" required value="${existing?.w ?? 1}" inputmode="numeric" autocomplete="off">
+    </label>
+    <p class="sub">${existing?'这两个顶点之间已有一条无向边，可修改权重。':'双向通行。BFS 和 DFS 忽略权重，Dijkstra 按权重求最短路径。'}</p>
+    <p id="error" role="alert"></p>
+    <div class="action-row">${existing?`<button type="button" id="removeItem" class="danger">${icon('trash',16)}删除边</button>`:''}
+      <button type="button" class="secondary" id="cancel">取消</button><button type="submit" class="primary">${existing?'保存':'添加边'}</button></div></form>`);
+  id('weight').select();
+  id('cancel').onclick=()=>modal.close();
+  if(existing) id('removeItem').onclick=()=>{modal.close();removeItem(null,k)};
+  id('editor').onsubmit=e=>{
+    e.preventDefault();
+    const w=id('weight').valueAsNumber;
+    if (!Number.isInteger(w) || w<0 || w>999) {id('error').textContent='请输入 0 至 999 的整数，不能使用负权边。';return}
+    modal.close();
+    if(existing?.w!==w) edit(()=>{
+      if(existing)existing.w=w;
+      else map.edges.push({a,b,w});
+    });
+  };
+}
+function removeItem(v,k) {
+  edit(()=>{
+    if(v) {
+      map.nodes=map.nodes.filter(n=>n.id!==v);
+      map.edges=map.edges.filter(e=>e.a!==v && e.b!==v);
+      if(map.start===v)map.start=map.nodes[0]?.id ?? null;
+      if(map.goal===v)map.goal=map.nodes.at(-1)?.id ?? null;
+    } else map.edges=map.edges.filter(e=>Graph.key(e.a,e.b)!==k);
+  });
+  tell(`已删除${v?'顶点 '+v:'边 '+k}，可撤销。`);
+}
+function activate(v,k,pos) {
+  if(!inDemo())return;
+  stop();
+  if(tool==='point') {
+    if(!pos || v || k) return tell('请点击画布空白处。');
+    const p=amendPosition(pos);
+    if(!p)return tell('与已有顶点太近，请换一个位置。');
+    vertexDialog([...Graph.letters].find(ch=>!node(ch)),p);
+  } else if(tool==='edge') {
+    if(!v) {linking=null;renderTool();draw();return}
+    if(linking===v) {linking=null;tell('已取消选择。无向图不添加自环。')}
+    else if(!linking)linking=v;
+    else {
+      const pair=Graph.key(linking,v);
+      linking=null;
+      edgeDialog(pair);
+    }
+    renderTool();
+    draw();
+  } else if(tool==='remove') {
+    if(v || k)removeItem(v,k);
+  } else if(v)vertexDialog(v);
+  else if(k)edgeDialog(k);
+}
+function startGesture(e) {
+  if(!e.isPrimary || e.button!==0 || gesture)return;
+  const v=e.target.closest('[data-v]')?.dataset.v,k=e.target.closest('[data-edge]')?.dataset.edge;
+  const drag=inDemo() && tool==='select' && !!v;
+  const pan=(!inDemo() || (tool==='select' && !v && !k)) && camera.z>1;
+  if(!drag && !pan && !inDemo()) return;
+  if(inDemo())stop();
+  gesture={pointer:e.pointerId,v,k,drag,pan,down:position(e),px:e.clientX,py:e.clientY,
+    x:camera.x,y:camera.y,scale:view.getScreenCTM().a,original:drag?copy(map):null,moved:false};
+  view.setPointerCapture(e.pointerId);
+}
+function moveGesture(e) {
+  const g=gesture;
+  if(!g || g.pointer!==e.pointerId)return;
+  const dx=e.clientX-g.px,dy=e.clientY-g.py;
+  if(!g.moved && Math.hypot(dx,dy)<5)return;
+  g.moved=true;
+  if(g.drag) {
+    const orig=g.original.nodes.find(n=>n.id===g.v);
+    const p=amendPosition({x:orig.x+dx/g.scale,y:orig.y+dy/g.scale},g.v);
+    if(p) {Object.assign(node(g.v),p);draw()}
+  } else if(g.pan) setCamera(camera.z,g.x-dx/g.scale,g.y-dy/g.scale);
+}
+function endGesture(e,cancelled=false) {
+  const g=gesture;
+  if(!g || g.pointer!==e.pointerId)return;
+  gesture=null;
+  if(view.hasPointerCapture(e.pointerId)) view.releasePointerCapture(e.pointerId);
+  if(g.moved && g.drag) {
+    if(cancelled)map=g.original;
+    else if(JSON.stringify(map.nodes)!==JSON.stringify(g.original.nodes))remember(g.original);
+    renderTool();
+    draw();
+  } else if(!g.moved && !cancelled) activate(g.v,g.k,g.down);
+}
+function exportFile() {
+  stop();
+  const blob=new Blob([JSON.stringify(map,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const el=document.createElement('a');
+  el.download=`图巡-${map.name.replace(/[\\/:*?"<>|]/g,'_')}.json`;
+  el.href=url;
+  document.body.append(el);
+  el.click();
+  el.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  tell('已请求下载地图和当前推演进度。');
+}
+async function importFile() {
+  const file=id('fileInput').files[0];
+  id('fileInput').value='';
+  if(!file)return;
+  let next;
+  try {
+    if(file.size>Graph.limits.fileSize)throw Error('文件超过 100 KB，请选择图巡导出的 JSON 文件。');
+    const data=await file.text();
+    next=Graph.check(JSON.parse(data.replace(/^\uFEFF/,'')));
+  } catch(error) {
+    const msg=error instanceof SyntaxError?'文件内容不是有效的 JSON。':error.message;
+    dialog('导入失败',`<p>${safe(msg)}</p><p class="sub">当前地图和进度已保留。</p><div class="action-row"><button class="primary" id="dismiss">知道了</button></div>`);
+    id('dismiss').onclick=()=>modal.close();
+    return;
+  }
+  if(!inDemo())return;
+  replaceMap(next);
+  tell(`已载入「${map.name}」，当前为第 ${map.step} 步。`);
+}
+
+function showQuestion(i) {
+  if(inDemo()) savedDemo={map,camera:{...camera},tool};
+  mode='quiz';
+  qIndex=i;
+  choice=results[i]??null;
+  tool='select';
+  const q=questions[i];
+  const exercise=Graph.preset(q.skin);
+  resumeFrom({...exercise,algorithm:q.algorithm,goal:q.goal ?? exercise.goal},true);
+}
+function showDemo() {
+  if(inDemo())return;
+  const before=savedDemo;
+  mode='demo';
+  tool=before.tool;
+  resumeFrom(before.map);
+  setCamera(before.camera.z,before.camera.x,before.camera.y);
+  savedDemo=null;
+}
+function renderQuiz() {
+  const number=questions.length, q=questions[qIndex];
+  const answered=results[qIndex]!==undefined, correct=results[qIndex]===q.answer;
+  const score=results.filter((answer,i)=>answer===questions[i].answer).length;
+  const attempted=results.filter(n=>n!==undefined).length;
+  const letter=i=>'ABCD'[i];
+  const panel=id('quizPanel');
+  id('quizCaption').innerHTML=`${title('book',`${q.algorithm} · ${names[q.algorithm]}`)}
+    <p>无向带权图。邻点和并列的候选点按字母升序选取，等长时保留先找到的前驱。</p>`;
+  if(summary) {
+    panel.innerHTML=`<div class="score"><span>答对题数</span><strong>${score} <small>/ ${number}</small></strong><p>${score===number?'全部答对！':'点击题目可回看解析与推演。'}</p></div>
+      <div class="review-list">${questions.map((a,i)=>{
+        const right=results[i]===a.answer;
+        return `<button data-review="${i}"><b>${i+1}</b><span>${a.algorithm}</span><span>${Graph.preset(a.skin).name}</span>
+          <strong class="${right?'right':'wrong'}">${right?'正确':'错误'}</strong>${icon('next',16)}</button>`;
+      }).join('')}</div><button class="primary" id="retry">${icon('reset',16)}再练一次</button>`;
+    $$('[data-review]').forEach(b=>b.onclick=()=>{summary=false;showQuestion(+b.dataset.review)});
+    id('retry').onclick=()=>{results=[];summary=false;showQuestion(0)};
+    return;
+  }
+  panel.innerHTML=`<div class="title-line"><h2>随堂练习</h2><span>已答对 <b>${score}</b> / ${number}</span></div>
+    <div class="quiz-steps" aria-label="题目导航">${questions.map((a,i)=>{
+      const status=results[i]===undefined?'':results[i]===a.answer?'right':'wrong';
+      return `<button class="${status} ${i===qIndex?'here':''}" data-question="${i}" aria-label="第 ${i+1} 题">${i+1}</button>`;
+    }).join('')}</div>
+    <div class="question"><span>${q.algorithm} · 第 ${qIndex+1} 题</span><h3>${q.prompt}</h3></div>
+    <div class="options">${q.choices.map((str,i)=>{
+      const state=answered?(i===q.answer?'right':i===choice?'wrong':''):(i===choice?'picked':'');
+      return `<button class="${state}" data-choice="${i}" aria-pressed="${i===choice}" ${answered?'disabled':''}>
+        <b>${letter(i)}</b><span>${str}</span>${answered && state?icon(state==='right'?'check':'close') : ''}</button>`;
+    }).join('')}</div>
+    ${answered?`<div class="feedback ${correct?'right':'wrong'}" role="status"><strong>${correct?'回答正确':`正确答案为 ${letter(q.answer)}`}</strong><p>${q.why}</p></div>`:''}
+    <div class="quiz-actions">${answered?`<button class="secondary" id="review">${icon('play',14)}查看推演</button>
+      <button class="primary" id="advance">${attempted===number?'查看成绩':'下一题'}${icon('arrow',16)}</button>`:
+      `<button class="primary" id="submitAnswer" ${choice===null?'disabled':''}>提交答案</button>`}</div>`;
+  $$('[data-question]').forEach(b=>b.onclick=()=>showQuestion(+b.dataset.question));
+  $$('[data-choice]').forEach(b=>b.onclick=()=>{
+    if(answered)return;
+    choice=+b.dataset.choice;
+    renderQuiz();
+    $(`[data-choice="${choice}"]`).focus({preventScroll:true});
+  });
+  if(!answered)id('submitAnswer').onclick=()=>{
+    if(choice===null || results[qIndex]!==undefined)return;
+    results[qIndex]=choice;
+    renderQuiz();
+  };
+  else {
+    id('review').onclick=()=>{
+      mode='review';
+      resumeFrom({...map,step:q.step});
+    };
+    id('advance').onclick=()=>{
+      if(attempted===number) {summary=true;renderQuiz();return}
+      let i=qIndex;
+      do {i=(i+1)%number}while(results[i]!==undefined);
+      showQuestion(i);
+    };
+  }
+}
+function helpDialog(rules=false) {
+  const algorithmHelp=`<article>
+    <h3>BFS · 广度优先遍历</h3><p>起点入队并标记。每次取出队首，依次把未发现的邻点加入队尾。首次到达的路径边数最少，忽略权重。</p>
+    <h3>DFS · 深度优先遍历</h3><p>栈顶沿未访问邻点深入，无路可走就出栈回溯。路径按首次访问时的前驱还原，不保证最短。</p>
+    <h3>Dijkstra · 单源最短路径</h3><p>起点距离为 0，其余为 ∞。取出暂定距离最小的点并确定其距离。经它到邻点的距离若更小，就更新该邻点的距离和前驱，这一步叫松弛。</p>
+    <h3>同距与不可达</h3><p>无向图以顶点字母升序检查邻点，Dijkstra 同距时也按字母选择，等长不改前驱。三种算法都会处理完起点所在的连通分量。终点只影响路径显示。结束时仍未发现的点不可达。</p></article>`;
+  const useHelp=`<article>
+    <h3>建图</h3><p>点击地图名可切换示例或新建空白画布。选「加点」点空白处，选「连边」依次点两个顶点并输入权重。最多 20 个顶点、60 条无向边，权重为 0 至 999 的整数。</p>
+    <h3>修改和保存</h3><p>在选择模式拖动顶点，点击顶点或边改名称、起终点或权重。放大后拖动空白处平移。删除顶点会连同相邻边一起删除，可撤销。关闭前请导出 JSON，重开后导入恢复图和演示步数。练习成绩仅保留到本页关闭或刷新。</p>
+    <h3>阅读推演</h3><p>橙色表示本步操作。粗绿线先显示到本步顶点的路径，发现终点后显示到终点的路径。细绿线表示其他前驱关系。可拖动进度条或在同一步切换终点。修改图结构、起点或算法会重新开始。</p>
+    <h3>快捷键</h3><p><kbd>空格</kbd> 播放或暂停　<kbd>←</kbd> <kbd>→</kbd> 前后一步<br><kbd>V</kbd> 选择　<kbd>N</kbd> 加点　<kbd>E</kbd> 连边　<kbd>X</kbd> 删除<br><kbd>Esc</kbd> 退出工具　<kbd>Ctrl Z</kbd> 撤销　<kbd>Ctrl Y</kbd> 重做</p></article>`;
+  dialog(rules?'算法规则':'使用帮助',(rules?algorithmHelp:useHelp)+
+    `<div class="action-row"><button class="secondary" id="helpSwitch">${rules?'使用帮助':'算法规则'}</button><button id="dismiss" class="primary">知道了</button></div>`);
+  id('dismiss').onclick=()=>modal.close();
+  id('helpSwitch').onclick=()=>{modal.close();helpDialog(!rules)};
+}
+function keyboard(e) {
+  if(modal.open || gesture || e.altKey || e.isComposing)return;
+  const target=e.target, k=e.key.toLowerCase();
+  if(target.matches('input,select,textarea'))return;
+  if(e.ctrlKey || e.metaKey) {
+    if(inDemo() && ['z','y'].includes(k)) {e.preventDefault();undo(k==='y' || e.shiftKey)}
+    return;
+  }
+  if(inQuiz())return;
+  const el=target.closest('[data-v],[data-edge]');
+  if(el && ['enter',' '].includes(k)) {
+    e.preventDefault();activate(el.dataset.v,el.dataset.edge);return;
+  }
+  if(k===' ' && target.matches('button:focus-visible') && !['play','next','prev','last','first','reset'].includes(target.id))return;
+  const go={'arrowleft':map.step-1,'arrowright':map.step+1,'home':0,'end':last()};
+  if(k in go) {e.preventDefault();seek(go[k]);return}
+  if(k===' ') {e.preventDefault();if(!e.repeat)play();return}
+  if(!inDemo())return;
+  const tools={v:'select',n:'point',e:'edge',x:'remove',escape:'select'};
+  if(k in tools)selectTool(tools[k]);
+}
+function bind() {
+  $$('[data-i]').forEach(i=>{i.outerHTML=icon(i.dataset.i)});
+  $$('button[data-tool]').forEach(b=>b.onclick=()=>selectTool(b.dataset.tool));
+  $$('[data-algo]').forEach(b=>b.onclick=()=>changeAlgorithm(b.dataset.algo));
+  id('start').onchange=e=>changeEnds(e.target.value,map.goal);
+  id('goal').onchange=e=>changeEnds(map.start,e.target.value);
+  id('swap').onclick=()=>changeEnds(map.goal,map.start);
+  id('demoTab').onclick=showDemo;
+  id('quizTab').onclick=()=>{if(!inQuiz())showQuestion(qIndex)};
+  id('maps').onclick=mapDialog;
+  id('help').onclick=()=>helpDialog(false);
+  id('rules').onclick=()=>helpDialog(true);
+  id('close').onclick=()=>modal.close();
+  id('emptyMap').onclick=()=>vertexDialog('A',{x:480,y:280});
+  id('play').onclick=play;
+  id('speed').onchange=()=>{if(timer)startTimer()};
+  id('seek').oninput=e=>seek(Number(e.target.value));
+  id('prev').onclick=()=>seek(map.step-1);
+  id('next').onclick=()=>seek(map.step+1);
+  id('last').onclick=()=>seek(last());
+  id('reset').onclick=id('first').onclick=()=>seek(0);
+  id('undo').onclick=()=>undo();
+  id('redo').onclick=()=>undo(true);
+  id('zoomIn').onclick=()=>zoom(1.3);
+  id('zoomOut').onclick=()=>zoom(1/1.3);
+  id('fit').onclick=()=>setCamera();
+  id('importBtn').onclick=()=>{stop();id('fileInput').click()};
+  id('fileInput').onchange=importFile;
+  id('exportBtn').onclick=exportFile;
+  view.addEventListener('pointerdown',startGesture);
+  view.addEventListener('pointermove',moveGesture);
+  view.addEventListener('pointerup',e=>endGesture(e));
+  view.addEventListener('pointercancel',e=>endGesture(e,true));
+  document.addEventListener('keydown',keyboard);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+}
+bind();
+setCamera();
+renderScene();
+</script>
+</body>
+</html>

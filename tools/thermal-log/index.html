@@ -1,0 +1,1503 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; worker-src 'none'">
+  <title>温尺 · 散热日志对比</title>
+  <style>:root {
+  --bg:#f1f4f7; --sheet:#fff; --ink:#142841; --ink2:#304861; --muted:#5e7084;
+  --rule:#dbe3eb; --thin:#e8edf2; --tint:#f6f8fb; --a:#175fbd; --b:#c64d14;
+  --aPastel:#eaf3ff; --bPastel:#fff0e6; --warn:#80511f; --alert:#fff5e5; --focus:#0b67cf;
+  --ready:#16705b; --danger:#953226; --veil:rgba(15,30,50,.54);
+  --sans:"Noto Sans SC","微软雅黑","等线",sans-serif;
+  --mono:"Cascadia Mono","Consolas",monospace;
+  --r:13px; --pad:26px; --shadow:0 2px 3px rgb(25 55 84 / 2%);
+}
+* {box-sizing:border-box}
+html {min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.55 var(--sans);font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p {margin:0}
+button,input,select {font:inherit;color:inherit}
+button,select {cursor:pointer}
+[hidden],.symbols {display:none!important}
+button,select,input {background:var(--sheet);border:1px solid var(--rule);border-radius:7px;outline-offset:3px}
+button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;padding:6px 14px;white-space:nowrap;font-weight:500;transition:background .14s,color .14s,border-color .14s}
+button:hover:not(:disabled),select:hover {border-color:var(--muted);background:var(--tint)}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+.icon {width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.iconButton,.plain,.textButton {background:transparent;border-color:transparent;color:var(--ink2)}
+.textButton {gap:5px;padding:3px 4px;min-height:30px;font-size:13px}
+.iconButton {padding:5px;width:32px;min-height:32px}
+button.textButton:hover:not(:disabled),button.plain:hover:not(:disabled),button.iconButton:hover:not(:disabled) {background:var(--aPastel);color:var(--a);border-color:transparent}
+button.primary {background:var(--ink);color:var(--sheet);border-color:var(--ink);height:39px;padding:0 17px}
+button.primary:hover:not(:disabled) {background:var(--ink2);border-color:var(--ink2)}
+.wrap {max-width:1470px;width:calc(100% - clamp(40px,7vw,116px));margin:auto}
+.sr {position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+header {background:var(--sheet);border-bottom:1px solid var(--rule)}
+.head,.brand,.headActions,.privacy,.loadLine,.actions,#modeInfo,.slot,.ready,.chartBar,#legend,#legend span,.cropHead,h2,.summaryHead,.switch,.measure,.tolerance,.tolerance label,.range,.bounds,.modalHead,.modalFoot,footer,summary {display:flex;align-items:center}
+.head,.loadLine,.chartBar,.summaryHead,.measure,.modalHead,.modalFoot,footer {justify-content:space-between}
+.head {min-height:76px;gap:20px}
+.brand {gap:10px}
+.brand>svg {width:35px}
+h1 {font-size:26px;letter-spacing:.06em;line-height:1.2;font-weight:800}
+.subtitle {font-size:15px;letter-spacing:.05em;color:var(--ink2);padding-left:19px;margin-left:7px;border-left:1px solid var(--rule)}
+.headActions {gap:9px}
+.privacy {gap:6px;color:var(--muted);font-size:13px;padding-right:13px;border-right:1px solid var(--rule)}
+.privacy .icon {width:15px}
+.loadLine {min-height:57px;gap:12px}
+.actions {gap:12px}
+#modeInfo {color:var(--muted);font-size:13px;gap:11px}
+.demoBadge {font-size:12px;color:var(--ink2);background:var(--sheet);border:1px solid var(--rule);border-radius:5px;padding:2px 8px;white-space:nowrap}
+.ready {color:var(--ready);gap:4px;font-weight:600}
+#openBoth {color:var(--a)}
+#errorBox {display:flex;align-items:center;justify-content:space-between;color:var(--danger);background:var(--bPastel);border:1px solid var(--b);border-radius:8px;margin:0 0 12px;padding:7px 12px}
+.loads {display:grid;grid-template-columns:1fr 52px 1fr;align-items:center;margin-bottom:18px}
+.slot,.panel,#empty {background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);box-shadow:var(--shadow);min-width:0}
+.slot {gap:15px;padding:15px 19px;cursor:pointer;position:relative;overflow:hidden;transition:background .16s}
+.slot:hover,.slot.drag {border-color:var(--c);background:var(--pastel)}
+.slot::before {content:"";width:4px;position:absolute;left:0;top:0;bottom:0;background:var(--c)}
+.A {--c:var(--a);--pastel:var(--aPastel)}
+.B {--c:var(--b);--pastel:var(--bPastel)}
+.tag {flex:none;display:grid;place-items:center;width:40px;height:40px;background:var(--pastel);color:var(--c);border-radius:9px;font:bold 22px var(--mono)}
+.fileCopy {flex:1;min-width:0}
+.fileCopy strong {font-weight:600;font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileCopy span {font-size:12px;color:var(--muted);font-family:var(--mono),var(--sans)}
+.choose {font-size:13px}
+.remove {margin-left:-11px;color:var(--muted)}
+.swap {margin:auto}
+.swap .icon {width:22px;height:22px}
+.columns {display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,31vw,438px);gap:18px;align-items:start}
+.plotPanel {padding:0 var(--pad) 20px}
+#tabs {display:flex;gap:clamp(16px,2.25vw,39px);align-items:center;border-bottom:1px solid var(--rule);margin:0 calc(-1 * var(--pad));padding:0 var(--pad)}
+#tabs button {border:none;background:none;padding:0 2px;min-height:55px;font-size:15px;color:var(--muted);position:relative;border-radius:2px}
+#tabs button:hover,#tabs button[aria-pressed="true"] {color:var(--ink)}
+#tabs button[aria-pressed="true"] {font-weight:700}
+#tabs button[aria-pressed="true"]::after {content:"";height:3px;background:var(--a);position:absolute;bottom:-1px;left:0;right:0}
+.chartBar {min-height:69px;gap:10px;flex-wrap:wrap}
+.source select,.source strong {font-size:15px;font-weight:600;max-width:100%}
+.source select {padding:6px 9px;margin-left:-4px}
+#legend {gap:20px;font:bold 13px var(--mono)}
+#legend span {color:var(--c);gap:6px}
+#legend b {font:12px var(--sans);color:var(--muted)}
+#legend i {width:23px;display:inline-block;border-bottom:2.5px solid var(--c)}
+#legend .B i {border-bottom-style:dashed}
+#plot {width:100%;height:clamp(255px,32vh,390px);position:relative;outline-offset:1px;user-select:none}
+.mainPlot {cursor:crosshair;touch-action:pan-y;width:100%;height:100%;overflow:visible}
+.mainPlot * {pointer-events:none}
+.mainPlot text {fill:var(--muted);font:12px var(--mono)}
+.grid {stroke:var(--thin);stroke-width:1}
+.vert {stroke-dasharray:3 4}
+.baseline {stroke:var(--rule)}
+.series {stroke:var(--c);stroke-linecap:round;stroke-linejoin:round;fill:none}
+.series path {vector-effect:non-scaling-stroke}
+.line {stroke-width:2.45}
+.series.B .line {stroke-dasharray:7 5}
+.solo,.dots {stroke-width:4.5}
+.dimPair .line,.dimPair .solo {opacity:.29}
+.dimPair .dots {stroke-width:7}
+.cursor {stroke:var(--muted);stroke-dasharray:4 3}
+.cursorDot {fill:var(--sheet);stroke:var(--c);stroke-width:3}
+.tooltip {position:absolute;top:7px;background:var(--sheet);pointer-events:none;box-shadow:0 5px 22px #192a4221;border:1px solid var(--rule);border-radius:9px;padding:10px 12px;font:12px/1.8 var(--mono),var(--sans);min-width:163px;z-index:4}
+.tooltip b {color:var(--c)}
+.tooltip small {display:block;color:var(--muted);float:right;margin-left:12px;font:11px/2 var(--mono),var(--sans)}
+.selection {position:absolute;pointer-events:none;background:var(--aPastel);opacity:.64;border:1px solid var(--a)}
+.blankGraph {height:100%;background:repeating-linear-gradient(var(--sheet) 0 38px,var(--thin) 38px 39px);display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;color:var(--muted)}
+.blankGraph strong {font-size:17px;color:var(--ink)}
+.chartFoot {margin:12px 0 0;display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}
+#sourceNote {font-size:13px;color:var(--ink2);margin-top:9px}
+.cropHead {gap:12px;border-top:1px solid var(--rule);margin:17px 0 9px;padding-top:12px}
+h2 {gap:8px;font-size:17px;font-weight:650}
+.cropHead h2 {font-size:15px}
+.faint {color:var(--muted);font-size:12px}
+#reset {margin-left:auto;font-size:13px}
+.range {gap:18px;min-height:44px}
+.range .tag {width:25px;height:25px;border-radius:5px;font-size:15px}
+.trackBox {position:relative;flex:1;height:34px;margin:0 6px 0 1px;touch-action:none;cursor:crosshair}
+.track {position:absolute;inset:2px 0;overflow:hidden;border-radius:5px;background:repeating-linear-gradient(to right,var(--rule) 0 1px,transparent 1px 2.5%) bottom / 100% 6px no-repeat,var(--tint)}
+.track svg {position:absolute;inset:0;width:100%;height:100%}
+.miniSeries .line {stroke-width:1.15;opacity:.72}
+.band {position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--c) 9%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 23%, transparent)}
+.rangeThumb {position:absolute;top:1px;width:14px;min-height:32px;transform:translateX(-50%);border-radius:4px;background:var(--c);border:0;cursor:ew-resize;padding:0;touch-action:none}
+.rangeThumb::before {content:"";width:2px;height:12px;background:var(--sheet);border-radius:2px}
+button.rangeThumb:hover:not(:disabled) {background:var(--ink)}
+.bounds {gap:6px;color:var(--muted);font:13px var(--mono)}
+input[type=number] {appearance:textfield;-moz-appearance:textfield;font:13px var(--mono);background:var(--sheet);color:var(--ink);padding:6px 4px;border-radius:6px;min-width:0;text-align:center}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.bounds input {width:78px}
+#rangeMsg:not(:empty) {font-size:13px;color:var(--danger);margin-top:8px}
+
+.summary {padding:18px 21px 20px}
+.summaryHead>span {color:var(--muted);font:13px var(--mono)}
+.switch {margin-top:13px;background:var(--bg);padding:4px;border-radius:9px}
+.switch button {background:none;border:0;flex:1;min-height:33px;padding:3px 8px;color:var(--muted);font-size:14px}
+.switch button[aria-pressed="true"] {color:var(--ink);font-weight:600;background:var(--sheet);box-shadow:0 1px 4px #1c304622}
+.tolerance {justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--ink2)}
+.tolerance label {gap:4px}
+.tolerance input {width:49px;padding:5px 2px}
+#headline {padding:14px 1px}
+.measure {gap:6px}
+.measure strong {font:600 43px/1.2 "Bahnschrift",var(--mono);letter-spacing:-.03em}
+.measure div>span {font-size:19px;margin-left:7px;font-weight:500}
+.measure>span {font-size:12px;line-height:1.55;text-align:right;color:var(--muted)}
+.matchInfo {font-size:13px;color:var(--ink2);margin-top:3px}
+table {width:100%;border-spacing:0;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th {padding:7px 7px;font-weight:400;border-top:1px solid var(--thin);font-size:13px}
+th {color:var(--ink2);font-size:13px;text-align:right}
+th:first-child {text-align:left}
+thead th {font-weight:500;color:var(--muted);font-size:12px;background:var(--tint);border-top:none}
+thead .A,thead .B {font:bold 13px var(--mono);color:var(--c)}
+td {font-family:var(--mono)}
+#results button {padding:0;background:none;border:none;min-height:20px;font-size:13px;gap:5px;font-weight:inherit;color:inherit}
+#results small {font:11px var(--mono);color:var(--muted)}
+#results tbody tr {cursor:pointer}
+#results tbody tr:hover {background:var(--tint)}
+#results tbody tr.selected {background:var(--aPastel)}
+.selected th {box-shadow:inset 3px 0 var(--a);color:var(--a);font-weight:600}
+#results td:last-child {font-weight:600}
+#advice {margin-top:14px;padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.65}
+#advice h3 {display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:13px;font-weight:650}
+.caution {background:var(--alert);color:var(--warn)}
+.calm {background:var(--tint);color:var(--ink2)}
+#quality {margin-top:18px}
+summary {cursor:pointer;padding:17px 23px;gap:16px;list-style:none;font-size:15px;font-weight:600}
+summary::-webkit-details-marker {display:none}
+summary>.icon {margin-left:auto}
+details[open]>summary .icon {transform:rotate(180deg)}
+#qualityBadge {font-size:13px;color:var(--muted);font-weight:400}
+.inside {border-top:1px solid var(--thin);padding:17px var(--pad);color:var(--ink2);font-size:13px}
+.inside p {margin:10px 0;line-height:1.7}
+.inside summary {padding:10px 0;font-size:13px;color:var(--a)}
+.infoGrid {display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.infoGrid>div {padding:14px 16px;background:var(--tint);border-radius:7px}
+.infoGrid b {color:var(--c)}
+.infoGrid p {margin:4px 0}
+.scroll {overflow-x:auto;max-width:100%}
+.pairs {max-height:340px}
+.pairs thead {position:sticky;top:0}
+footer {padding:22px 2px 28px;font-size:12px;color:var(--muted)}
+.mono {font-family:var(--mono)}
+#empty {padding:80px 15px;text-align:center}
+#empty svg {max-width:330px;margin-bottom:24px}
+#empty h2 {display:block;font-size:20px;margin-bottom:8px}
+#empty p {color:var(--muted)}
+dialog {border:0;border-radius:15px;color:var(--ink);width:min(670px,94vw);max-height:92vh;padding:0;box-shadow:0 18px 75px #132b4833}
+dialog::backdrop {background:var(--veil)}
+dialog[open] {display:flex;flex-direction:column}
+body:has(dialog[open]) {overflow:hidden}
+.modalHead,.modalFoot {gap:12px;flex:none;padding:15px 24px;border-bottom:1px solid var(--rule)}
+.modalFoot {border-top:1px solid var(--rule);border-bottom:0;color:var(--ink2);font-size:13px;flex-wrap:wrap}
+.guideContent {padding:20px 26px 25px;overflow:auto;color:var(--ink2);line-height:1.85}
+.guideContent h3 {font-size:16px;color:var(--ink)}
+.guideContent p {margin:5px 0 15px}
+#preview {padding:14px;background:var(--bg);overflow:auto}
+#preview svg {display:block;width:100%;height:auto;box-shadow:var(--shadow);margin:auto}
+#confirmDemo {width:410px}
+@media(min-width:1500px) {
+  #plot {height:clamp(305px,35vh,402px)}
+  #results th,#results td {padding-block:9px}
+}
+@media(max-width:1180px) {
+  .wrap {width:calc(100% - 48px)}
+  :root {--pad:18px}
+  .columns {gap:14px;grid-template-columns:minmax(0,1fr) 359px}
+  .summary {padding:17px 16px}
+  #results th,#results td {padding-inline:5px}
+  .range {gap:14px}
+  .slot {padding-inline:14px;gap:11px}
+  .tag {width:36px;height:36px}
+  .bounds input {width:71px}
+}
+@media(max-width:965px) {
+  .columns {grid-template-columns:minmax(0,1fr)}
+  .head {min-height:68px}
+  .privacy {display:none}
+  #plot {height:282px}
+  .slot {gap:9px}
+  .slot .choose {padding-inline:9px}
+  .slot .choose svg {display:none}
+  .summary {padding:18px var(--pad)}
+  .switch {max-width:430px}
+  .tolerance {max-width:400px}
+  #results th,#results td {padding-inline:10px}
+  .fileCopy span {font-size:11px}
+  #modeInfo {gap:7px}
+  .fileCopy span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:730px) {
+  :root {--pad:14px}
+  .wrap {width:calc(100% - 28px)}
+  .head {min-height:63px;gap:6px}
+  .brand {gap:5px}
+  h1 {font-size:23px}
+  .brand>svg {width:30px}
+  .subtitle {display:none}
+  .headActions {gap:3px}
+  .headActions .plain {padding:8px}
+  .headActions .plain span {display:none}
+  .headActions .icon {width:19px;height:19px}
+  .headActions button.primary {font-size:13px;padding:0 12px}
+  .loadLine {flex-wrap:wrap;gap:3px;padding:10px 0}
+  #modeInfo {font-size:12px;flex-wrap:wrap;gap:6px}
+  .actions {gap:8px;margin-left:auto}
+  .loads {grid-template-columns:minmax(0,1fr);gap:7px;position:relative;margin-bottom:12px}
+  .swap {position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(90deg);z-index:3;background:var(--sheet);border-color:var(--rule);box-shadow:var(--shadow);border-radius:50%}
+  .slot {padding:11px 13px;min-height:74px}
+  .fileCopy strong {font-size:14px}
+  .slot .choose {margin-right:32px;min-height:34px;font-size:12px}
+  .slot:has(.remove) .choose {margin-right:0}
+  .remove {margin:0 24px 0 -9px}
+  #tabs {justify-content:space-between;gap:8px}
+  #tabs button {font-size:14px;min-height:49px}
+  .chartBar {min-height:57px;gap:6px;padding-block:8px}
+  .source select,.source strong {font-size:13px}
+  .source select {padding:6px 2px;margin-left:0}
+  #legend {gap:10px;font-size:12px}
+  #legend i {width:16px}
+  #legend b {font-size:11px}
+  #plot {height:226px}
+  .mainPlot text {font-size:11px}
+  .chartFoot,.faint {font-size:11px}
+  .plotPanel {padding-bottom:12px}
+  .cropHead {gap:7px}
+  .range {display:grid;grid-template-columns:25px minmax(0,1fr);gap:5px 13px;min-height:65px;padding:6px 0}
+  .range .tag {grid-column:1;grid-row:1}
+  .trackBox {grid-column:2;grid-row:2;margin-right:15px}
+  .bounds {grid-column:2;grid-row:1;justify-content:end}
+  .bounds input {width:39%;max-width:126px}
+  .rangeThumb {width:18px}
+  .rangeThumb::after {content:"";position:absolute;inset:-5px}
+  .summary {padding:16px var(--pad)}
+  .switch {max-width:none}
+  .infoGrid {grid-template-columns:minmax(0,1fr)}
+  #quality {margin-top:13px}
+  summary {padding:13px 14px;gap:3px 9px;flex-wrap:wrap;font-size:14px}
+  #qualityBadge {font-size:12px;order:2;width:100%}
+  footer {gap:9px;font-size:11px}
+  .modalHead,.modalFoot {padding:13px}
+  #preview {padding:4px}
+  .guideContent {padding:14px}
+}
+@media(max-width:460px) {
+  #legend b {display:none}
+  #results th,#results td {padding-inline:5px}
+  .faint {display:none}
+  .loadLine {display:grid;grid-template-columns:minmax(0,1fr)}
+  .measure strong {font-size:39px}
+  .chartFoot {font-size:10px}
+}
+@media(max-width:380px) {
+  .wrap {width:calc(100% - 16px)}
+  :root {--pad:10px}
+  #results button,#results td {font-size:12px}
+  #results small {font-size:9px}
+  #results th,#results td {padding-inline:3px}
+  .measure strong {font-size:34px}
+  .slot {gap:6px;padding-inline:9px}
+  .fileCopy span {font-size:10px}
+}
+@media(min-width:966px) and (max-height:825px) {
+  .head {min-height:60px}
+  .loadLine {min-height:45px}
+  .slot {padding-block:10px}
+  .loads {margin-bottom:13px}
+  #tabs button {min-height:46px}
+  .chartBar {min-height:55px}
+  #plot {height:clamp(200px,30vh,247px)}
+  .plotPanel {padding-bottom:13px}
+  .cropHead {margin:11px 0 6px;padding-top:9px}
+  .range {min-height:41px}
+  .summary {padding-block:13px}
+  .switch {margin-top:9px}
+  #headline {padding:9px 1px}
+  #results th,#results td {padding-block:5px}
+  #advice {margin-top:10px;padding:9px 11px}
+  #quality {margin-top:13px}
+}
+@media(prefers-reduced-motion: reduce){* {transition:none!important}}</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 19l3-8h16l-3 9H4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.3c-1.2 1-2 1.1-2 3M12 17h.01"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.4 4 2 18.5A1.6 1.6 0 0 0 3.4 21h17.2a1.6 1.6 0 0 0 1.4-2.5L13.6 4a1.8 1.8 0 0 0-3.2 0ZM12 10v4m0 3h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</svg>
+<header>
+  <div class="wrap head">
+    <div class="brand">
+      <svg width="40" height="42" viewBox="0 0 40 42" aria-hidden="true"><path d="M12 30V8a5 5 0 0 0-10 0v22a7 7 0 1 0 10 0" transform="translate(2 -1)" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="9" cy="34" r="3.6" fill="var(--b)"/><path d="M9 34V18" stroke="var(--b)" stroke-linecap="round" stroke-width="3"/><path d="M21 5h15M21 12h8M21 19h15M21 26h8M21 33h15" stroke="var(--a)" stroke-width="3"/></svg>
+      <h1>温尺</h1><span class="subtitle">散热日志对比</span>
+    </div>
+    <div class="headActions">
+      <span class="privacy"><svg class="icon"><use href="#i-lock"/></svg>数据仅在本机处理</span>
+      <button class="plain" id="help" aria-label="使用说明"><svg class="icon"><use href="#i-help"/></svg><span>使用说明</span></button>
+      <button class="primary" id="export" disabled><svg class="icon"><use href="#i-save"/></svg>导出匿名报告</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>请在启用了 JavaScript 的浏览器中打开此文件。温尺无需联网。</noscript>
+  <input id="fileInput" type="file" multiple accept=".csv,.tsv,.txt,text/csv" hidden>
+  <div class="loadLine">
+    <div id="modeInfo" role="status"></div>
+    <div class="actions">
+      <button id="clear" class="textButton">清空</button>
+      <button id="demo" class="textButton">查看示例</button>
+      <button id="openBoth" class="textButton"><svg class="icon"><use href="#i-file"/></svg>一次选两份</button>
+    </div>
+  </div>
+  <div id="errorBox" role="alert" hidden><span></span><button class="iconButton" aria-label="关闭错误提示"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <section class="loads" aria-label="载入 CSV" id="loads">
+    <div class="slot A" id="slotA"></div>
+    <button class="swap iconButton" id="swap" aria-label="交换 A 和 B" title="交换 A 和 B"><svg class="icon"><use href="#i-swap"/></svg></button>
+    <div class="slot B" id="slotB"></div>
+  </section>
+  <div id="empty" hidden>
+    <svg viewBox="0 0 340 92" aria-hidden="true"><path d="M0 77h340M0 51h340M0 25h340" stroke="var(--rule)" fill="none"/><path d="M0 62 34 45 69 50 87 40 112 45 150 16 174 31 228 26 244 37 308 17 340 23" fill="none" stroke="var(--a)" stroke-width="2.5"/><path d="M0 65 34 60 69 61 87 58 112 51 150 44 174 50 228 41 244 44 308 34 340 38" fill="none" stroke="var(--b)" stroke-width="2.5" stroke-dasharray="7 4"/></svg>
+    <h2>选择两份日志，比较相近负载下的温度</h2><p>把 CSV 拖入 A、B，或一次选两份。也可以先查看模拟示例。</p>
+  </div>
+  <div id="work">
+    <div class="columns">
+      <section class="panel plotPanel" aria-label="传感器曲线和时间窗口">
+        <div id="tabs" role="group" aria-label="选择指标">
+          <button data-group="temp">温度</button>
+          <button data-group="power">封装功率</button>
+          <button data-group="busy">忙碌率</button>
+          <button data-group="fan">风扇转速</button>
+        </div>
+        <div class="chartBar">
+          <div class="source"><select id="metric" aria-label="选择传感器"></select><strong id="metricName"></strong></div>
+          <div id="legend"></div>
+        </div>
+        <div id="plot" tabindex="0" role="group" aria-label="曲线，左右键查看各点，拖动可选取窗口"></div>
+        <div class="chartFoot"><span id="axisCaption"></span><span id="plotHint">悬停读数 · 拖动框选</span></div>
+        <div id="sourceNote" hidden></div>
+        <div class="cropHead">
+          <h2><svg class="icon"><use href="#i-clock"/></svg>时间窗口</h2>
+          <span class="faint">可分别拖动两端</span>
+          <button id="reset" class="textButton"><svg class="icon"><use href="#i-reset"/></svg>还原全段</button>
+        </div>
+        <div id="rulers"></div>
+        <div id="rangeMsg" role="status"></div>
+      </section>
+      <aside class="panel summary">
+        <div class="summaryHead"><h2>均值对比</h2><span>B − A</span></div>
+        <div class="switch" role="group" aria-label="比较范围">
+          <button id="raw">窗口内全部</button>
+          <button id="matched">相近负载</button>
+        </div>
+        <div class="tolerance" id="tolerance" hidden>
+          <label>功率差 ≤ <input id="watts" title="允许的最大封装功率差，0 到 50 W" value="3" min="0" max="50" step="0.1" type="number"> W</label>
+          <label>忙碌率差 ≤ <input id="percent" title="允许的最大忙碌率差，0 到 30 个百分点" value="2" min="0" max="30" step="0.1" type="number"> 个百分点</label>
+        </div>
+        <div id="headline" aria-live="polite"></div>
+        <div id="results"></div>
+        <div id="advice"></div>
+      </aside>
+    </div>
+    <details id="quality" class="panel">
+      <summary><span>数据检查与样本明细</span><span id="qualityBadge"></span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+      <div class="inside" id="details"></div>
+    </details>
+  </div>
+  <footer><span>温尺 <span class="mono">1.0</span></span><span>离线计算 · 无上传 · 关闭页面后清除本次数据</span></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="modalHead"><h2 id="guideTitle">使用说明</h2><button class="iconButton close" aria-label="关闭使用说明"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="guideContent">
+    <h3>从两份 CSV 开始</h3>
+    <p>选择或拖入日志。A 作基准，B 作对照，差值为 B 减 A。一次选两份后，请核对顺序，可用中间的按钮交换。第一次导入会清除两份模拟数据。清空会移除当前日志。</p>
+    <h3>读曲线，截取可比时段</h3>
+    <p>时间从每份日志首个有效采样点算起。拖动下方两条尺的端点，或输入起止值后按回车。曲线按各自窗口起点对齐。在图上向任一方向拖动可同步裁选，双击可还原。左右键逐点读数。缺数处不补零，采样间隔过长会断线。</p>
+    <p>优先使用 Seconds 或有效行更多的 Time。无可靠时间时，时间尺以从 0 开始的序号表示。两组单位不同则主图按窗口内序号对齐，只能分别裁选。</p>
+    <h3>如何比较相近负载</h3>
+    <p>默认每对封装功率相差不超过 3 W，忙碌率相差不超过 2 个百分点。可在「相近负载」中调整。两项均有效的较短一组按时间顺序逐点寻找另一组中最接近的未用样本。距离为两个差值分别除以各自容差后的绝对值之和。容差填 0 表示该项必须相等。</p>
+    <p>这是一次性贪心配对。亮点代表入选样本，背景为窗口内原曲线。逐项只统计双方读数齐全的对。窗口均值按有效行算术平均，不按时长加权。差值用未取整均值计算，忙碌率差使用百分点。</p>
+    <p>配对不会控制室温、风扇策略、核心状态或温度滞后。匹配不足 5 对或任一组覆盖不到一半会提醒。整窗负载提醒按当前容差与默认容差中更严格的一组判断。只可描述本次观测，不据此断言散热改善。</p>
+    <h3>传感器与文件</h3>
+    <p>CPU_C、tctl、TZ01_C、GPU_C 分开处理。Temperature 未标明来源，不作温度差推断。功率可用 Package_W、pkg_w 或 package。仅 Busy_pct 等忙碌率列参与配对。CPU_RPM、GPU_RPM 是转速，Fan、FanBoost 仅作状态标记。缺失列可在「数据检查」中核对。</p>
+    <p>支持 UTF-8、带字节序标记的 UTF-16 和 GB18030，逗号、制表符或分号分隔。每份最多 16 MiB、50,000 行。日志只在内存中读取。导出文件只含固定名称、相对窗口、统计数据和汇总曲线，无原文件名、路径、绝对日期时间、设备标识或原始行。</p>
+  </div>
+</dialog>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+  <div class="modalHead"><h2 id="reportTitle">匿名报告预览</h2><button class="iconButton close" aria-label="关闭报告预览"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div id="preview"></div>
+  <div class="modalFoot"><span id="reportMsg" role="status">单页 A4 · 已移除文件名和绝对时间</span><div class="actions">
+    <button id="png">保存 PNG</button>
+    <button id="pdf" class="primary"><svg class="icon"><use href="#i-save"/></svg>保存 PDF</button>
+  </div></div>
+</dialog>
+<dialog id="confirmDemo" aria-labelledby="demoTitle">
+  <div class="modalHead"><h2 id="demoTitle">用模拟示例替换当前日志？</h2></div>
+  <p class="guideContent">这会清除页面中的数据和当前裁选。原 CSV 保持不变。</p>
+  <div class="modalFoot"><button class="close">取消</button><button class="primary" id="doDemo">载入示例</button></div>
+</dialog>
+<script>
+'use strict';
+// Pure data layer. Only known sensor columns and operating conditions survive parsing.
+const WC = (() => {
+  const MiB = 1024 * 1024, maxBytes = 16 * MiB, maxRows = 50000;
+  const channels = {
+    cpu:   ['CPU 温度', '°C', 'temp', -100, 250, 'CPU_C'],
+    tctl:  ['CPU Tctl', '°C', 'temp', -100, 250, 'tctl'],
+    tz:    ['TZ01 温区', '°C', 'temp', -100, 250, 'TZ01_C'],
+    gpu:   ['GPU 温度', '°C', 'temp', -100, 250, 'GPU_C'],
+    other: ['未标明温度', '°C', 'temp', -100, 250, 'Temperature'],
+    power: ['封装功率', 'W', 'power', 0, 10000, 'Package_W / pkg_w / package'],
+    busy:  ['忙碌率', '%', 'busy', 0, 100, 'Busy_pct'],
+    fan:   ['CPU 风扇', 'RPM', 'fan', 0, 100000, 'CPU_RPM'],
+    gfan:  ['GPU 风扇', 'RPM', 'fan', 0, 100000, 'GPU_RPM']
+  };
+  const keys = Object.keys(channels);
+  const conds = {ac:'供电', mode:'运行模式', boost:'风扇增强', fanState:'风扇状态',
+    parked:'停驻核心数', overlay:'电源方案', active:'活动核心数', phase:'采样阶段'};
+  const aliases = {
+    seconds:['seconds','elapsed_seconds','elapsed_s','秒','相对秒','经过时间(s)'],
+    clock:['time','timestamp','datetime','时间','采样时间'],
+    cpu:['cpu_c','cpu_temp_c','cpu_temperature_c','cpu温度','cpu温度(c)','cpu温度c'],
+    tctl:['tctl','tctl_c','cpu_tctl','cpu_tctl_c','cpu(tctl/tdie)','cpu(tctl/tdie)[c]'],
+    tz:['tz01_c','tz01','tz01温区','tz01温度','tz01温度(c)'],
+    gpu:['gpu_c','gpu_temp_c','gpu温度','gpu温度(c)'],
+    other:['temperature','temperature_c','temp_c','温度','温度(c)'],
+    power:['package_w','pkg_w','package','cpu_package_power[w]','cpupackagepower[w]','封装功率','封装功率(w)'],
+    busy:['busy_pct','busy_%','busy%','busy_percent','忙碌率','忙碌率(%)'],
+    fan:['cpu_rpm','cpu_fan_rpm','cpu风扇(rpm)','cpu风扇转速','cpu转速'],
+    gfan:['gpu_rpm','gpu_fan_rpm','gpu风扇(rpm)','gpu风扇转速','gpu转速'],
+    ac:['ac','供电'], mode:['mode','模式'], boost:['fanboost','fan_boost'], fanState:['fan'],
+    parked:['parked'], overlay:['overlay'], active:['active'], phase:['phase']
+  };
+  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/[\s°]/g,'');
+  const index = new Map(Object.entries(aliases).flatMap(([k,v]) => v.map(a => [normalize(a), k])));
+  const isNum = Number.isFinite;
+  const clamp = (x,min,max) => Math.min(max,Math.max(min,x));
+  const round = n => Math.round(n * 1000000) / 1000000;
+  const clean = n => String(round(n));
+  const fmt = (n,d=2) => !isNum(n) ? '—' : (Math.abs(n)<0.5/10**d ? 0 : n).toFixed(d);
+  const signed = (n,d=2) => (isNum(n) && n>=0.5/10**d ? '+' : '') + fmt(n,d);
+  const delta = (a,b) => isNum(a) && isNum(b) ? b-a : null;
+  const precision = k => channels[k][1]==='RPM' ? 1 : 2;
+  const deltaUnit = k => k==='busy' ? '百分点' : channels[k][1];
+
+  function decode(buf) {
+    if (!buf.byteLength) throw Error('文件为空，请重新选择。');
+    if (buf.byteLength > maxBytes) throw Error('文件超过 16 MB，请先按时间拆分。');
+    const b = new Uint8Array(buf);
+    for (const enc of b[0]===255&&b[1]===254 ? ['utf-16le'] :
+        b[0]===254&&b[1]===255 ? ['utf-16be'] : ['utf-8','gb18030']) {
+      try {
+        const s = new TextDecoder(enc,{fatal:true}).decode(buf);
+        if (!s.includes('\0')) return s;
+      } catch {}
+    }
+    throw Error('无法识别编码或文件是二进制，请另存为 UTF-8 CSV。');
+  }
+
+  // Delimiters inside a quoted field never take part in detection.
+  function separator(line) {
+    const counts = {',':0, ';':0, '\t':0};
+    let inQuote=false;
+    for (const c of line) {
+      if (c==='"') inQuote=!inQuote;
+      if (!inQuote && Object.hasOwn(counts,c)) counts[c]++;
+    }
+    return Object.keys(counts).sort((a,b) => counts[b]-counts[a])[0];
+  }
+
+  function scan(text, sep, visit) {
+    let row=[], cell='', quoted=false, closed=false, line=1, start=1;
+    function push() {
+      row.push(cell.trim());
+      if (row.length>512) throw Error('列数超过 512，请仅保留需要的传感器列。');
+      cell=''; closed=false;
+    }
+    for (let i=0;i<=text.length;i++) {
+      const c = i===text.length ? '\n' : text[i];
+      if (quoted) {
+        if (c==='"') {
+          if (text[i+1]==='"') {cell+='"';i++;}
+          else {quoted=false; closed=true;}
+        } else {
+          if (c==='\n') line++;
+          cell+=c;
+        }
+      } else if (c===sep) push();
+      else if (c==='\n'||c==='\r') {
+        if (c==='\r' && text[i+1]==='\n') i++;
+        push();
+        if (row.length>1 || row[0]) visit(row,start);
+        row=[]; start=++line;
+      } else if (c==='"') {
+        if (closed || cell.trim()) throw Error(`第 ${line} 行引号位置有误。`);
+        quoted=true; cell='';
+      } else if (closed) {
+        if (!/\s/.test(c)) throw Error(`第 ${line} 行引号后有多余字符。`);
+      } else cell+=c;
+      if (cell.length>65536) throw Error('单个字段过长，请检查分隔符和引号。');
+    }
+    if (quoted) throw Error(`第 ${start} 行有未闭合的引号。`);
+  }
+
+  const blank = /^(?:n\/?a|nan|null|none|--?|—|无|缺失)?$/i;
+  function number(s, decimal=false) {
+    if (!s) return null;
+    const x = decimal ? s.replace(',','.') : s;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(x)) return null;
+    const n=Number(x);
+    return isNum(n) ? n : null;
+  }
+
+  // Local civil timestamps: compute differences without the host's timezone or daylight saving.
+  function clock(s) {
+    const m=/^(?:(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T])?(\d{1,2}):(\d{2}):(\d{2}(?:[.,]\d+)?)$/.exec(s);
+    if (!m || +m[4]>23 || +m[5]>59 || +m[6].replace(',','.')>=60) return null;
+    let base=0;
+    if (m[1]) {
+      const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3]));
+      if (d.getUTCFullYear()!==+m[1] || d.getUTCMonth()!==m[2]-1 || d.getUTCDate()!==+m[3]) return null;
+      base=d.getTime()/1000;
+    }
+    return {x:base+3600*m[4]+60*m[5]+Number(m[6].replace(',','.')),dated:!!m[1]};
+  }
+  function timeline(rows,field) {
+    let prev=null, offset=0, dated, first=null, valid=0, dup=0;
+    const xs=[];
+    for (const r of rows) {
+      const t=r[field];
+      if (!t) {xs.push(null);continue;}
+      if (dated!==undefined && t.dated!==dated) return null;
+      dated=t.dated;
+      if (field==='clock' && !dated && prev!==null && prev-t.x>43200) offset+=86400;
+      else if (prev!==null && prev>t.x) return null;
+      if (t.x===prev) dup++;
+      if (first===null) first=t.x;
+      xs.push(round(t.x+offset-first)); prev=t.x; valid++;
+    }
+    if (!valid || (rows.length>1 && valid<2) || (valid>1 && dup===valid-1)) return null;
+    return {xs,valid,dup,field,rollover:offset>0};
+  }
+  function parse(input) {
+    if (typeof input!=='string' || !input.trim()) throw Error('文件为空，请选择带表头的 CSV。');
+    const text=input.replace(/^\uFEFF/,'').trimStart();
+    const sep=separator(text.split(/[\r\n]/,1)[0]);
+    let header, list=[], raw=[], badSize=0, badValue=0, allCount=0, flags=[], condColumns=[];
+    const seen=new Set(), invalid={};
+    scan(text,sep,(fields,line)=>{
+      if (!header) {
+        header=fields.map(h=>index.get(normalize(h)));
+        for (const k of header) if (k) {
+          if (seen.has(k)) throw Error(`表头重复映射到${channels[k]?.[0]||conds[k]||'时间列'}，请只保留一列。`);
+          seen.add(k);
+        }
+        list=keys.filter(k=>seen.has(k));
+        condColumns=Object.keys(conds).filter(k=>seen.has(k));
+        if (!list.length) throw Error('未识别传感器列。请检查表头，例如 CPU_C、TZ01_C、tctl、Package_W 或 Busy_pct。');
+        return;
+      }
+      if (++allCount>maxRows) throw Error('超过 50,000 行，请先按时间拆分。');
+      if (fields.every(x=>!x)) {badSize++;return;}
+      if (fields.length>header.length) {badSize++;return;}
+      if (fields.length<header.length) {badSize++;return;}
+      const record={conditions:{}};
+      header.forEach((k,j)=>{
+        if (!k) return;
+        const s=fields[j];
+        if (k==='seconds') {
+          const v=number(s,sep!==',');
+          record.seconds=isNum(v)&&v>=0&&v<=1e10 ? {x:v,dated:false} : null;
+        } else if (k==='clock') record.clock=clock(s);
+        else if (conds[k]) {
+          if (!blank.test(s)) record.conditions[k]=s.toLowerCase();
+        } else {
+          if (blank.test(s)) {record[k]=null;return;}
+          let v=number(k==='busy'?s.replace(/%$/,'').trim():s,sep!==',');
+          if (!isNum(v)||v<channels[k][3]||v>channels[k][4]) {
+            badValue++;invalid[k]=(invalid[k]||0)+1;v=null;
+          }
+          record[k]=v;
+        }
+      });
+      raw.push(record);
+    });
+    if (!raw.length) throw Error(badSize ? '数据行与表头列数不符或全为空，请检查分隔符。':'只有表头，没有采样数据。');
+    const sec=seen.has('seconds') && timeline(raw,'seconds');
+    const time=seen.has('clock') && timeline(raw,'clock');
+    const axis=sec && (!time || sec.valid>=time.valid) ? sec : time;
+    if (badSize) flags.push(`忽略 ${badSize} 行空记录或列数不符的记录`);
+    if (badValue) flags.push(`${badValue} 个非法或越界值按缺数处理`);
+    if (!axis) flags.push('无可靠时间或时间倒序，横轴改用样本序号');
+    else {
+      if (seen.has('seconds') && axis.field==='clock') flags.push('Seconds 不完整或倒序，改用 Time');
+      if (axis.valid!==raw.length) flags.push(`忽略 ${raw.length-axis.valid} 行时间无效的记录`);
+      if (axis.dup) flags.push(`${axis.dup} 个重复时间点，按行统计`);
+      if (axis.rollover) flags.push('时钟回退超过 12 小时，按跨午夜处理');
+    }
+    const rows=[];
+    for (let i=0;i<raw.length;i++) {
+      const t=axis?axis.xs[i]:i;
+      if (!isNum(t)) continue;
+      const r=raw[i]; delete r.seconds; delete r.clock;
+      r.t=t; r.i=rows.length;
+      rows.push(r);
+    }
+    if (!rows.some(r=>list.some(k=>isNum(r[k])))) throw Error('识别到了表头，但没有有效传感器数值。');
+    const gaps=rows.slice(1).map((r,i)=>round(r.t-rows[i].t)).filter(x=>x>0).sort((a,b)=>a-b);
+    const step=gaps.length?gaps[Math.floor((gaps.length-1)*0.5)]:0;
+    const breaks=step?gaps.filter(x=>x>step*3).length:0;
+    if (breaks) flags.push(`${breaks} 处采样间隔超过中位间隔的 3 倍，曲线断开`);
+    if (rows.length===1) flags.push('仅有一个采样点');
+    if (seen.has('fanState')||seen.has('boost')) flags.push('Fan 或 FanBoost 只作状态标志，不计入转速');
+    return {rows,list,step,unit:axis?'s':'#',axis:axis?.field||'index',condColumns,
+            end:rows.at(-1).t,flags,invalid,allCount,loss:!!(badSize||badValue||breaks||axis?.dup||(axis&&axis.valid<raw.length))};
+  }
+
+  function slice(log,lo,hi) {
+    if (!log) return null;
+    return {log, lo,hi, span:round(hi-lo), rows:log.rows.filter(r=>r.t>=lo && r.t<=hi)};
+  }
+  function stats(rows,k) {
+    let n=0,sum=0,min=Infinity,max=-Infinity;
+    for (const r of rows) if (isNum(r[k])) {
+      n++; sum+=r[k];min=Math.min(min,r[k]);max=Math.max(max,r[k]);
+    }
+    return {n,mean:n?sum/n:null,min:n?min:null,max:n?max:null};
+  }
+  function summarize(a,b) {
+    return Object.fromEntries(keys.map(k=>{
+      const A=stats(a,k), B=stats(b,k);
+      return [k,{A,B,d:delta(A.mean,B.mean)}];
+    }));
+  }
+  function matchedStats(pairs) {
+    const summary={};
+    for (const k of keys) {
+      const good=pairs.filter(pair=>isNum(pair[0][k])&&isNum(pair[1][k]));
+      const A=stats(good.map(p=>p[0]),k), B=stats(good.map(p=>p[1]),k);
+      summary[k]={A,B,d:delta(A.mean,B.mean)};
+    }
+    return summary;
+  }
+
+  // Balanced 2D search with live bounds. A selected reference can only be consumed once.
+  function tree(items, depth=0, parent=null) {
+    if (!items.length) return null;
+    const axis=depth%2?'busy':'power';
+    items.sort((x,y)=>x[axis]-y[axis]||x.i-y.i);
+    const mid=items.length>>1;
+    const node={point:items[mid],parent};
+    node.left=tree(items.slice(0,mid),depth+1,node);
+    node.right=tree(items.slice(mid+1),depth+1,node);
+    update(node);
+    return node;
+  }
+  function update(node) {
+    const {left:l,right:r,point:p}=node;
+    node.loW=Math.min(p?.power??Infinity,l?.loW??Infinity,r?.loW??Infinity);
+    node.hiW=Math.max(p?.power??-Infinity,l?.hiW??-Infinity,r?.hiW??-Infinity);
+    node.loB=Math.min(p?.busy??Infinity,l?.loB??Infinity,r?.loB??Infinity);
+    node.hiB=Math.max(p?.busy??-Infinity,l?.hiB??-Infinity,r?.hiB??-Infinity);
+    node.first=Math.min(p?.i??Infinity,l?.first??Infinity,r?.first??Infinity);
+  }
+  function nearest(root,r,w,b) {
+    let best=null, score=Infinity;
+    function distance(dw,db) {
+      return dw>(w?w+1e-9:0) || db>(b?b+1e-9:0) ? Infinity : dw/(w||1)+db/(b||1);
+    }
+    function lower(t) {
+      return !t ? Infinity : distance(Math.max(0,t.loW-r.power,r.power-t.hiW), Math.max(0,t.loB-r.busy,r.busy-t.hiB));
+    }
+    function visit(t,bound) {
+      if (!isNum(bound)||bound>score+1e-12||(bound>=score-1e-12 && t.first>=best?.point.i)) return;
+      if (t.point) {
+        const d=distance(Math.abs(t.point.power-r.power),Math.abs(t.point.busy-r.busy));
+        if (isNum(d) && (d<score-1e-12 || (Math.abs(d-score)<1e-12 && t.point.i<best.point.i))) {
+          best=t;score=d;
+        }
+      }
+      const l=lower(t.left),h=lower(t.right);
+      if (l<h || (l===h && t.left?.first<t.right?.first)) { visit(t.left,l);visit(t.right,h); }
+      else { visit(t.right,h);visit(t.left,l); }
+    }
+    visit(root,lower(root));
+    if (!best) return null;
+    const result=best.point;best.point=null;
+    for (let n=best;n;n=n.parent) update(n);
+    return result;
+  }
+  function match(A,B,w,b) {
+    const complete=r=>isNum(r.power)&&isNum(r.busy);
+    const a=A.filter(complete),bb=B.filter(complete);
+    // Resolve equal counts independently of the A/B label so swapping files preserves the comparison.
+    let order=a.length-bb.length;
+    for(let i=0;!order&&i<a.length;i++) order=a[i].power-bb[i].power||a[i].busy-bb[i].busy;
+    const swap=order>0, walk=swap?bb:a, root=tree(swap?a:bb), pairs=[];
+    for (const r of walk) {
+      const s=nearest(root,r,w,b);
+      if (s) pairs.push(swap?[s,r]:[r,s]);
+    }
+    pairs.sort((x,y)=>x[0].i-y[0].i);
+    return {pairs,na:a.length,nb:bb.length,w,b,stats:matchedStats(pairs)};
+  }
+  function assess(a,b) {
+    const different=[], missing=[], varying=[];
+    for (const [k,label] of Object.entries(conds)) {
+      const sets=[a,b].map(win=>new Set(win.rows.map(r=>r.conditions[k])));
+      if (sets.every(s=>s.size===1 && s.has(undefined))) continue;
+      if (sets.some(s=>s.has(undefined))) missing.push(label);
+      sets.forEach(s=>s.delete(undefined));
+      if (sets.some(s=>s.size>1)) varying.push(label);
+      if (sets.every(s=>s.size) && (sets[0].size!==sets[1].size || [...sets[0]].some(v=>!sets[1].has(v))))
+        different.push(label);
+    }
+    return {different,missing,varying};
+  }
+  function describeSignals(win) {
+    const values=[];
+    for (const key of ['ac','mode','boost','fanState','parked','active']) {
+      if (!win.log.condColumns.includes(key)) continue;
+      const unique=new Set(win.rows.map(r=>r.conditions[key]).filter(s=>s!==undefined));
+      if (!unique.size) continue;
+      let summary='';
+      if (key==='ac') {
+        const labels={'true':'外接电源','false':'未接电源','1':'外接电源','0':'未接电源'};
+        if ([...unique].every(s=>Object.hasOwn(labels,s))) summary=[...new Set([...unique].map(s=>labels[s]))].join(' / ');
+      } else if ([...unique].every(s=>/^\d{1,4}(?:\.0+)?$/.test(s))) {
+        const nums=[...unique].map(Number).sort((a,b)=>a-b);
+        summary=nums.length>1?nums[0]+'～'+nums.at(-1):String(nums[0]);
+      }
+      if (summary) values.push(conds[key]+' '+summary);
+    }
+    return values.join(' · ');
+  }
+  function analyze(a,b,w,busy) {
+    const A=a?.rows||[], B=b?.rows||[], wins=[a,b].filter(Boolean);
+    const raw=summarize(A,B), fit=match(A,B,w,busy);
+    const present=keys.filter(k=>wins.some(win=>win.log.list.includes(k)));
+    const all=keys.filter(k=>present.includes(k) || ['power','busy'].includes(k)
+      || (k==='cpu' && !present.some(i=>channels[i][2]==='temp'))
+      || (k==='fan'&&!present.includes('gfan')));
+    const have=!!(A.length && B.length);
+    const condition=have?assess(a,b):{different:[],varying:[],missing:[]};
+    const temporal=[];
+    if (have) {
+      if (a.log.unit!==b.log.unit) temporal.push('一组无有效时间，曲线按窗口内序号对齐');
+      else if (a.log.unit==='#') temporal.push('两组均按样本序号对齐');
+      else {
+        if (Math.abs(a.span-b.span)>Math.max(0.5,0.1*Math.max(a.span,b.span))) temporal.push('窗口时长不同');
+        if (Math.abs(a.log.step-b.log.step)>0.2*Math.max(a.log.step,b.log.step)) temporal.push('采样间隔不同');
+      }
+      if (Math.min(A.length,B.length)<5) temporal.push('至少一组不足 5 点');
+    }
+    const commonTemps=present.filter(k=>channels[k][2]==='temp'&&isNum(raw[k].d)&&k!=='other');
+    const sameLoad=have && isNum(raw.power.d) && isNum(raw.busy.d) &&
+      Math.abs(raw.power.d)<=Math.min(3,w)+1e-9 && Math.abs(raw.busy.d)<=Math.min(2,busy)+1e-9;
+    const shortage=all.filter(k=>wins.some(win=>raw[k][win===a?'A':'B'].n<win.rows.length));
+    const low=have && (fit.pairs.length<5 || fit.pairs.length<Math.max(A.length,B.length)*.5);
+    return {a,b,A,B,wins,have,raw,fit,present,all,condition,temporal,commonTemps,sameLoad,shortage,low};
+  }
+  return {channels,conds,keys,maxRows,maxBytes,fmt,signed,deltaUnit,precision,clamp,isNum,round,clean,
+          decode,parse,slice,analyze,stats,match,describeSignals};
+})();
+if (typeof module!=='undefined' && module.exports) module.exports=WC;
+'use strict';
+const Graphs=(()=>{
+  const {fmt,channels,precision,isNum,clamp,clean,round}=WC;
+  const px=x=>Math.round(x*100)/100;
+  const nice=n=>{
+    const e=10**Math.floor(Math.log10(n||1)), a=n/e;
+    return e*(a<=1?1:a<=2?2:a<=2.5?2.5:a<=5?5:10);
+  };
+  function bounds(rows,k) {
+    let lo=Infinity,hi=-Infinity;
+    for (const r of rows) if (isNum(r[k])) {lo=Math.min(lo,r[k]);hi=Math.max(hi,r[k]);}
+    if (!isNum(lo)) return null;
+    const margin=Math.max((hi-lo)*.09,k==='fan'||k==='gfan'?25:.5);
+    const step=nice((hi-lo+margin*2)/5);
+    let floor=Math.floor((lo-margin)/step)*step,ceil=Math.ceil((hi+margin)/step)*step;
+    if (channels[k][3]===0) floor=Math.max(0,floor);
+    if (k==='busy') ceil=Math.min(100,ceil);
+    return {floor,ceil,step};
+  }
+  // Per-pixel extrema keep brief peaks visible. Explicit gaps split paths before reduction.
+  function thin(pts) {
+    const out=[];
+    for (let i=0;i<pts.length;) {
+      let j=i+1,min=i,max=i;
+      while (j<pts.length&&Math.floor(pts[i].x)===Math.floor(pts[j].x)) {
+        if (pts[j].v<pts[min].v) min=j;
+        if (pts[j].v>pts[max].v) max=j;
+        j++;
+      }
+      for (const at of [...new Set([i,min,max,j-1])].sort((a,b)=>a-b)) out.push(pts[at]);
+      i=j;
+    }
+    return out;
+  }
+  function paths(points,gap,cls,matches,showDots=false) {
+    let d='',solos='',dots='',line=[],marked=[],last=-Infinity;
+    function flush() {
+      if (line.length===1) solos+=`M${px(line[0].x)} ${px(line[0].y)}h.01`;
+      if (line.length>1) d+=thin(line).map(({x,y},i)=>`${i?'L':'M'}${px(x)} ${px(y)}`).join('');
+      line=[];
+    }
+    for (const p of points) {
+      if (!isNum(p.v)||p.u-last>gap) flush();
+      if (!isNum(p.v)) continue;
+      line.push(p);last=p.u;
+      if (matches?.has(p.i) || (!matches&&showDots)) marked.push(p);
+    }
+    flush();
+    for (const p of thin(marked)) dots+=`M${px(p.x)} ${px(p.y)}h.01`;
+    return `<g class="${cls} series${matches?' dimPair':''}"><path class="line" d="${d}"/><path class="solo" d="${solos}"/><path class="dots" d="${dots}"/></g>`;
+  }
+  function mini(log,k) {
+    const b=bounds(log.rows,k);
+    if (!b) return '';
+    const pts=log.rows.map(r=>({x:r.t/(log.end||1)*900,y:27-24*(r[k]-b.floor)/(b.ceil-b.floor),v:r[k],u:r.t}));
+    return `<svg aria-hidden="true" viewBox="0 0 900 30" preserveAspectRatio="none">${paths(pts,log.step*3||Infinity,'miniSeries')}</svg>`;
+  }
+  function render(el,m,k,matched,select,reset) {
+    const W=Math.max(230,el.clientWidth),H=Math.max(142,el.clientHeight);
+    const small=W<500, b=bounds([...m.A,...m.B],k);
+    if (!b) {
+      el.innerHTML=`<div class="blankGraph"><strong>没有${channels[k][0]}读数</strong><span>${channels[k][2]==='fan'?'需要 CPU_RPM 或 GPU_RPM，Fan 仅表示状态。':'请切换指标、检查表头或调整窗口。'}</span></div>`;
+      return;
+    }
+    const numbered=m.wins.some(win=>win.log.unit==='#');
+    const mixed=m.wins.length===2 && m.a.log.unit!==m.b.log.unit;
+    const span=win=>mixed?Math.max(0,win.rows.length-1):win.span;
+    const spanX=Math.max(...m.wins.map(span)),limit=spanX||1;
+    const left=channels[k][1]==='RPM'?56:44,right=W-19,top=15,btm=H-28,width=right-left,height=btm-top;
+    const offset=(win,r,i)=>mixed?i:round(r.t-win.lo);
+    const X=t=>left+width*t/limit,Y=v=>btm-(v-b.floor)*height/(b.ceil-b.floor);
+    let grid='';
+    for(let v=b.floor;v<=b.ceil+1e-8;v+=b.step){
+      grid+=`<path class="grid" d="M${left} ${px(Y(v))}H${right}"/><text x="${left-10}" y="${Y(v)+4}" text-anchor="end">${clean(v)}</text>`;
+    }
+    const tick=Math.max(numbered?1:1e-6,nice(limit/(small?4:8)));
+    const label=t=>numbered?'#'+clean(t):clean(t)+'s';
+    for(let x=0;x<=spanX+.0000001;x+=tick) {
+      const pos=X(x);
+      grid+=`<path class="grid vert" d="M${pos} ${top}V${btm}"/><text x="${pos}" y="${H-5}" text-anchor="${pos>W-30?'end':'middle'}">${label(x)}</text>`;
+    }
+    const datasets=[m.a,m.b].map((win,j)=>{
+      if (!win) return null;
+      const pts=win.rows.map((r,i)=>{
+        const u=offset(win,r,i);
+        return {x:X(u),y:Y(r[k]),u,v:r[k],i:r.i,t:r.t};
+      });
+      const focus=matched?new Set(m.fit.pairs.filter(p=>p.every(r=>isNum(r[k]))).map(p=>p[j].i)):null;
+      const series=paths(pts,mixed?Infinity:3*win.log.step||Infinity,j?'B':'A',focus,pts.length<50);
+      return {pts,series,win,focus};
+    });
+    el.innerHTML=`<svg class="mainPlot" viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}<path class="baseline" d="M${left} ${btm}H${right}"/>${datasets.map(ds=>ds?.series||'').join('')}<g class="markers"></g></svg><div class="tooltip" hidden></div><div class="selection" hidden></div><div class="sr" aria-live="polite"></div>`;
+    const svg=el.querySelector('svg'), markers=el.querySelector('.markers'),tip=el.querySelector('.tooltip'),
+      box=el.querySelector('.selection'),sr=el.querySelector('.sr');
+    let down=null,keyboard=-1,stops;
+    const hide=()=>{tip.hidden=true;markers.innerHTML='';box.hidden=true;};
+    function read(x,announce=false){
+      let line=`<path class="cursor" d="M${x} ${top}V${btm}"/>`;
+      let html=`<strong>窗口内 +${label(spanX?(numbered?Math.round((x-left)*limit/width):Math.round((x-left)*limit*1000/width)/1000):0)}</strong>`;
+      datasets.forEach((d,j)=>{
+        if (!d) return;
+        const {pts,win,focus}=d,letter=j?'B':'A';
+        let lo=0,hi=pts.length;
+        while(lo<hi){const mid=(lo+hi)>>1;if(pts[mid].x<x)lo=mid+1;else hi=mid;}
+        const p=lo===pts.length||lo>0&&x-pts[lo-1].x<=pts[lo].x-x?pts[lo-1]:pts[lo];
+        const close=p && Math.abs(x-p.x)<=Math.max(6,(mixed?1:win.log.step)*width/limit*.75);
+        if(close&&isNum(p.v)) line+=`<circle class="${letter} cursorDot" cx="${p.x}" cy="${p.y}" r="4.5"/>`;
+        html+=`<div class="${letter}"><b>${letter}</b> ${close?fmt(p.v,precision(k)):'—'} ${close&&isNum(p.v)?channels[k][1]:''}<small>${close?(win.log.unit==='s'?clean(p.t)+'s':'#'+p.t):'无邻近点'}${focus?.has(p?.i)?' · 配对':''}</small></div>`;
+      });
+      markers.innerHTML=line;tip.innerHTML=html;tip.hidden=false;
+      tip.style.left=clamp(x+tip.offsetWidth+15<W?x+12:x-tip.offsetWidth-12,0,W-tip.offsetWidth)+'px';
+      if (announce) sr.textContent=tip.innerText;
+    }
+    const position=e=>clamp(e.clientX-svg.getBoundingClientRect().left,left,right);
+    svg.onpointerdown=e=>{
+      if (e.button!==0) return;
+      el.focus({preventScroll:true});keyboard=-1;
+      if (!mixed&&spanX) {down=position(e);svg.setPointerCapture(e.pointerId);}
+      read(position(e));
+    };
+    svg.onpointermove=e=>{
+      const x=position(e);
+      if (down!==null&&Math.abs(x-down)>3) {
+        hide();box.hidden=false;
+        Object.assign(box.style,{left:Math.min(x,down)+'px',width:Math.abs(x-down)+'px',top:top+'px',height:height+'px'});
+      } else {box.hidden=true;read(x);}
+    };
+    svg.onpointerleave=()=>{if(down===null)hide();};
+    svg.onpointercancel=()=>{down=null;hide();};
+    svg.onpointerup=e=>{
+      if (down===null) return;
+      const start=down,x=position(e);down=null;box.hidden=true;
+      if (Math.abs(start-x)>=8) {
+        hide();
+        const fromX=n=>{
+          const u=(n-left)*limit/width;
+          return numbered?Math.round(u):Math.min(spanX,spanX>1?Math.round(u*1000)/1000:round(u));
+        };
+        select(fromX(Math.min(start,x)),fromX(Math.max(start,x)));
+      } else read(x);
+    };
+    svg.ondblclick=reset;
+    el.onblur=hide;
+    el.onkeydown=e=>{
+      if(e.key==='Escape'){hide();keyboard=-1;return;}
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      e.preventDefault();
+      if (!stops) stops=[...new Set(datasets.flatMap(d=>d?.pts.map(p=>p.x)||[]))].sort((a,b)=>a-b);
+      keyboard=clamp(e.key==='Home'?0:e.key==='End'?stops.length-1:keyboard+(e.key==='ArrowLeft'?-1:1),0,stops.length-1);
+      if (stops.length) read(stops[keyboard],true);
+    };
+  }
+  return {mini,render};
+})();
+'use strict';
+// Report content is allow-listed. The SVG uses numeric aggregates and fixed UI strings only.
+// No source name, free-form data, machine identifier or original timestamp is serialized.
+const Report=(()=>{
+  const {fmt,precision,deltaUnit,channels:ch,isNum,signed,clean}=WC;
+  const ink='#152b43',muted='#52677e',blue='#175fbd',orange='#bc4b19',light='#f0f5fa',rule='#d8e2ea';
+  const rect=(x,y,w,h,fill=rule,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" rx="${r}"/>`;
+  const txt=(x,y,s,size=14,color=ink,fontWeight=400,anchor='start')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${fontWeight}" text-anchor="${anchor}">${s}</text>`;
+  const right=(x,y,s,size=14,color=ink,fontWeight=400)=>txt(x,y,s,size,color,fontWeight,'end');
+  const val=(v,k)=>fmt(v,precision(k));
+  const dval=(v,k)=>k==='other'?'—':signed(v,precision(k));
+  const winText=(label,win)=>`${label}　${clean(win.lo)} – ${clean(win.hi)} ${win.log.unit==='s'?'秒':'号'}　·　${win.rows.length} 点`;
+  function plot(m,k) {
+    const mixed=m.a.log.unit!==m.b.log.unit;
+    const byIndex=mixed||m.a.log.unit==='#';
+    const span=w=>mixed?w.rows.length-1:w.span;
+    const extent=Math.max(span(m.a),span(m.b));
+    const count=Math.min(40,Math.floor(Math.max(m.A.length,m.B.length)/2));
+    let g=txt(40,202,ch[k][0]+' · '+ch[k][1],17,ink,650)+right(754,202,'窗口趋势 · 分段均值',13,muted);
+    const fallback=g+rect(40,219,714,137,light,7)+txt(397,293,'此项有效点不足，仅列下方统计值。',15,muted,400,'middle');
+    if (count<2||!extent) return fallback;
+    const ys=[m.a,m.b].map(w=>{
+      const bins=Array.from({length:count},()=>({sum:0,n:0}));
+      w.rows.forEach((r,i)=>{
+        if(!isNum(r[k]))return;
+        const u=mixed?i:r.t-w.lo;
+        const p=bins[WC.clamp(Math.floor(u/extent*count),0,count-1)];
+        p.sum+=r[k];p.n++;
+      });
+      return bins.map(p=>p.n?p.sum/p.n:null);
+    });
+    const values=ys.flat().filter(isNum);
+    if(values.length<2)return fallback;
+    const floor=Math.floor(Math.min(...values)-.1),ceil=Math.ceil(Math.max(...values)+.1);
+    const Y=v=>Math.round(322-(v-floor)*92/(ceil-floor));
+    for(const v of [ceil,(floor+ceil)/2,floor]){
+      const y=Y(v);g+=rect(102,y,649,1)+right(90,y+5,v,13,muted);
+    }
+    ys.forEach((data,i)=>{
+      const col=i?orange:blue;
+      let path='',move=true;
+      data.forEach((v,j)=>{
+        if(!isNum(v)){move=true;return;}
+        const x=Math.round(102+649*(j+.5)/count),y=Y(v);
+        path+=(move?'M':'L')+x+' '+y; move=false;
+        g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${col}"/>`;
+      });
+      g+=`<path d="${path}" fill="none" stroke="${col}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" ${i?'stroke-dasharray="7 5"':''}/>`;
+    });
+    return g+txt(102,350,'0',13,muted)+txt(426,350,byIndex?'窗口内样本序号':'相对窗口起点',13,muted,400,'middle')+
+      right(752,350,clean(extent)+(byIndex?' 号':' 秒'),13,muted);
+  }
+  function make(m,k,demo,matched) {
+    const {raw,fit,condition:c}=m,n=fit.pairs.length,highlight=matched?fit.stats[k]:raw[k];
+    const pct=a=>fmt(100*n/a.length,0)+'%';
+    const svg=[`<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123" viewBox="0 0 794 1123" font-family="Noto Sans SC, 微软雅黑, sans-serif">`,
+      rect(0,0,794,1123,'#fff'),rect(40,36,5,30,blue),rect(49,46,5,20,orange),
+      txt(66,62,'温尺',26,ink,700),txt(145,61,'散热日志对比',20,ink,600),
+      right(754,59,demo?'模拟示例  /  匿名报告':'匿名报告  /  01',15,demo?orange:muted,600),rect(40,81,714,1),
+      txt(40,108,winText('A',m.a),14,blue,600),txt(408,108,winText('B',m.b),14,orange,600),
+      rect(40,126,714,48,light,7),txt(55,157,`${ch[k][0]}　${matched?'配对':'窗口'}均值差（B − A）`,16,ink,600),
+      right(736,158,dval(highlight.d,k)+(k!=='other'&&isNum(highlight.d)?' '+deltaUnit(k):''),24,ink,700),
+      plot(m,k),rect(40,373,714,1),
+      txt(40,402,'指标',15,ink,650),txt(170,402,'窗口内全部',15,ink,650),txt(475,402,'相近负载',15,ink,650),
+      rect(40,415,714,30,light,3)];
+    const columns=[216,286,366,452,533,608,684,746];
+    ['A','B','差值','有效 A/B','A','B','差值','对数'].forEach((s,i)=>
+      svg.push(right(columns[i],435,s,12,i%4===0?blue:i%4===1?orange:muted,600)));
+    svg.push(txt(48,435,'传感器 · 单位',12,muted,600));
+    m.all.forEach((key,i)=>{
+      const y=445+i*31,r=raw[key],f=fit.stats[key],num=x=>val(x,key);
+      if(key===k)svg.push(rect(40,y,714,31,'#ecf5ff'));
+      svg.push(txt(48,y+21,ch[key][0]+' · '+ch[key][1],13,ink,key===k?650:400));
+      [num(r.A.mean),num(r.B.mean),dval(r.d,key),r.A.n+'/'+r.B.n,
+        num(f.A.mean),num(f.B.mean),dval(f.d,key),String(f.A.n)]
+        .forEach((v,j)=>svg.push(right(columns[j],y+21,v,j%4===3?11:v.length>7?11:13,j%4===3?muted:ink,j%4===2?650:400)));
+      svg.push(rect(40,y+30,714,1));
+    });
+    const bottom=445+31*m.all.length;
+    svg.push(rect(463,415,1,bottom-415),txt(40,bottom+23,'差值用未取整均值相减（B − A），忙碌率差为百分点。每项只统计双方读数齐全的配对。',13,muted));
+    const top=bottom+43;
+    svg.push(rect(40,top,714,76,light,6),txt(54,top+27,`配对 ${n} 对　·　窗口覆盖 A ${pct(m.A)} / B ${pct(m.B)}　·　功率及忙碌率齐全 A ${fit.na} 点 / B ${fit.nb} 点`,14,ink,600),
+      txt(54,top+55,`每对功率差 ≤ ${fit.w} W，忙碌率差 ≤ ${fit.b} 个百分点。逐点选取容差内最近的未用样本。`,13,muted));
+    const lines=[];
+    if (!fit.na||!fit.nb) lines.push('功率或忙碌率记录不全，无法检验负载是否相近。');
+    else if(!m.sameLoad) lines.push(`窗口负载不同。平均功率差 ${signed(raw.power.d)} W，平均忙碌率差 ${signed(raw.busy.d)} 个百分点。`);
+    if (fit.na&&fit.nb&&!n)lines.push('设定容差内无匹配样本。');
+    else if(n&&m.low)lines.push(n<5?'配对不足 5 对，代表性有限。':'至少一组配对覆盖不足 50%，代表性有限。');
+    if(n>=5&&fit.stats[k].A.n<5)lines.push('所选指标双方读数齐全的样本不足 5 对。');
+    if(!m.commonTemps.length)lines.push('缺少同一来源的明确温度读数。跨来源不计算温差。');
+    else if(m.commonTemps.some(key=>fit.stats[key].d*raw[key].d<0))lines.push('有温度指标的窗口差与配对差方向相反。');
+    if(m.present.includes('tz')||m.present.includes('other')||m.present.includes('tctl'))lines.push('CPU、Tctl 与 TZ01 独立统计。来源未标明的温度只展示均值。');
+    const affected=[...new Set([...c.different,...c.varying,...c.missing])];
+    if(affected.length)lines.push('工况有差异、波动或缺失。'+affected.join('、')+'。');
+    if(m.temporal.length) lines.push(m.temporal.join('，')+'。');
+    if(m.shortage.length||m.wins.some(w=>w.log.loss))lines.push('存在缺数、异常或缺列。请结合有效点数解读，缺数未补零。');
+    if(m.wins.some(w=>w.log.condColumns.some(key=>['fanState','boost'].includes(key)))&&m.shortage.includes('fan'))
+      lines.push('风扇状态字段不能当作 RPM 读数。');
+    const first=top+110;
+    svg.push(txt(40,first,'解读提示',16,ink,650));
+    const spacing=Math.min(24,Math.floor((1008-first)/Math.max(1,lines.length)));
+    lines.forEach((s,i)=>svg.push(txt(40,first+spacing*(i+1),'•  '+s,Math.min(s.length>49?12:14,spacing-3),'#785221')));
+    svg.push(rect(40,1029,714,1),
+      txt(40,1057,'配对只约束封装功率与忙碌率，未控制环境温度、风扇策略和热滞后。温差不能单独证明散热改善。',13,ink,500),
+      txt(40,1085,'相对时间从各日志首个有效时间点算起。仅显示汇总，不含原文件名和绝对时间。',12,muted),
+      right(754,1085,demo?'模拟数据':'温尺   /   1.0',12,muted,600),'</svg>');
+    return svg.join('');
+  }
+
+  // A single raster page prevents hidden text, print headers and local paths leaking via print-to-PDF.
+  async function pdf(image,width,height) {
+    const data=new Uint8Array(await image.arrayBuffer());
+    const enc=new TextEncoder(), parts=[], offsets=[0];
+    let len=0;
+    function push(x) {
+      const bytes=typeof x==='string'?enc.encode(x):x;
+      parts.push(bytes);len+=bytes.length;
+    }
+    function obj(n,content) {
+      offsets.push(len);push(`${n} 0 obj\n${content}\nendobj\n`);
+    }
+    push('%PDF-1.4\n%');push(new Uint8Array([255,250,253,254,10]));
+    obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+    obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I 4 0 R >> >> /Contents 5 0 R >>');
+    offsets.push(len);
+    push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>\nstream\n`);
+    push(data);push('\nendstream\nendobj\n');
+    const paint='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(5,`<< /Length ${paint.length} >>\nstream\n${paint}\nendstream`);
+    const start=len;
+    push('xref\n0 6\n0000000000 65535 f \n');
+    for (const n of offsets.slice(1))push(String(n).padStart(10,'0')+' 00000 n \n');
+    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+    return new Blob(parts,{type:'application/pdf'});
+  }
+  async function file(source,type) {
+    const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+    const img=new Image();
+    try {
+      img.src=url;
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=794*3;canvas.height=1123*3;
+      canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,type==='png'?'image/png':'image/jpeg',.965));
+      if(!blob)throw Error('canvas');
+      return type==='png'?blob:await pdf(blob,canvas.width,canvas.height);
+    } finally {URL.revokeObjectURL(url);}
+  }
+  return {make,file};
+})();
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id);
+  const {channels:ch,isNum,fmt,signed,precision,deltaUnit,clean,round,clamp}=WC;
+  const icon=id=>`<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+  const letters=['A','B'];
+  const s={logs:[null,null],ranges:[null,null],demo:false,busy:false,metric:'cpu',
+    matched:false,w:3,b:2,m:null,remember:{temp:'cpu',fan:'fan'}};
+  const fileInput=$('fileInput'), plot=$('plot');
+  let target=0, frame;
+  const unit=log=>log.unit==='s'?'秒':'序号';
+  const duration=log=>log.unit==='s'?clean(log.end)+' s':'序号 0–'+log.end;
+  const warn=message=>{
+    $('errorBox').hidden=!message;
+    $('errorBox').querySelector('span').textContent=message||'';
+  };
+  const invalid=message=>{$('rangeMsg').textContent=message;};
+  const letterAt=i=>letters[i];
+  function synthetic(i) {
+    // Intentionally generated on-device. No measurement or file metadata embedded.
+    const rows=['Seconds,CPU_C,TZ01_C,Package_W,Busy_pct,CPU_RPM,GPU_RPM'];
+    for(let j=0;j<=120;j++) {
+      const u=j+i*.85, wave=4*Math.sin(u*.18)+2.2*Math.sin(u*.39)+1.5*Math.sin(u*1.34);
+      const phase=13*(1-Math.exp(-u/23))-9/(1+Math.exp(-(u-87)/2));
+      const pulse=5.5*Math.exp(-((u-64)**2)/72)+4*Math.exp(-((u-34)**2)/24);
+      const temp=56.5+phase+wave*.65+pulse-i*(4.1+1.4*Math.sin(u*.14));
+      const pw=31+phase*.78+wave*1.35+pulse+Math.cos(u*1.72)*2-i*1.5;
+      const pc=9+phase*.8+wave*1.28+3*Math.sin(u*.76)+pulse-i;
+      const rpm=2350+phase*90+Math.sin(u*.22)*74-i*110;
+      rows.push([j,fmt(temp,1),fmt(temp+.8+Math.sin(u*.6)*2,1),fmt(pw),fmt(pc),Math.round(rpm),Math.round(rpm*.72)].join(','));
+    }
+    return Object.assign(WC.parse(rows.join('\n')),{name:i?'模拟对照组':'模拟基准组'});
+  }
+  function resetState(logs,demo=false) {
+    s.logs=logs;s.demo=demo;s.ranges=logs.map(l=>l?[0,l.end]:null);
+    s.metric='cpu';s.matched=false;s.w=3;s.b=2;s.remember={temp:'cpu',fan:'fan'};
+    $('watts').value=3;$('percent').value=2;$('quality').open=false;
+    warn();invalid();recompute(true);
+  }
+  const showDemo=()=>resetState([synthetic(0),synthetic(1)],true);
+
+  function setSlot(log,i){
+    const letter=letterAt(i),el=$('slot'+letter);
+    el.innerHTML=`<b class="tag">${letter}</b><div class="fileCopy"><strong></strong><span>${log?log.rows.length+' 点　·　'+duration(log):i?'拖入对照日志':'拖入基准日志'}</span></div>
+      <button class="choose" aria-label="选择 ${letter} 的 CSV" ${s.busy?'disabled':''}>${icon('file')}${log&&!s.demo?'替换':'选择 CSV'}</button>
+      ${log&&!s.demo?`<button class="iconButton remove" aria-label="移除 ${letter}" ${s.busy?'disabled':''}>${icon('x')}</button>`:''}`;
+    const title=el.querySelector('strong');
+    title.textContent=log?log.name:'选择 CSV 日志'; title.title=title.textContent;
+    el.querySelector('.choose').onclick=()=>openFile(i);
+    if (el.querySelector('.remove')) el.querySelector('.remove').onclick=()=>{
+      s.logs[i]=null;s.ranges[i]=null;s.matched=false;warn();invalid();
+      recompute(true);
+    };
+    el.onclick=e=>{if(!s.busy&&!e.target.closest('button'))openFile(i);};
+  }
+  function renderFiles() {
+    s.logs.forEach(setSlot);
+    const n=s.logs.filter(Boolean).length;
+    $('modeInfo').innerHTML=s.busy?'正在本机读取…':s.demo?
+      '<b class="demoBadge">模拟示例</b><span>首次导入 CSV 将同时替换两组示例</span>':
+      n===2?`<b class="ready">${icon('check')}已载入两份日志</b><span>请核对顺序，A 为基准，B 为对照</span>`:
+      n?'再载入一份日志即可比较和导出。':'请拖入 CSV 或点击选择。';
+    $('demo').hidden=s.demo;$('clear').hidden=!n;$('empty').hidden=!!n;$('work').hidden=!n;
+    $('swap').disabled=!n||s.busy;
+    for (const id of ['clear','demo','openBoth']) $(id).disabled=s.busy;
+    $('export').disabled=s.busy||!s.m?.have;
+  }
+  function openFile(i) {
+    if (s.busy) return;
+    target=i;fileInput.value='';fileInput.click();
+  }
+  async function load(files,i) {
+    if (s.busy||!files.length) return;
+    warn();invalid();
+    if (files.length>2||i===-1&&files.length!==2) return warn('请一次选择两份 CSV。也可以使用 A 或 B 的按钮单独导入。');
+    s.busy=true;renderFiles();
+    try {
+      const loaded=[];
+      for (const file of files) {
+        const letter=letterAt(files.length===2?loaded.length:i);
+        try {
+          if (file.size>WC.maxBytes) throw Error('文件超过 16 MiB，请先按时间拆分。');
+          const log=WC.parse(WC.decode(await file.arrayBuffer()));
+          log.name=file.name;
+          loaded.push(log);
+        } catch(e) {
+          throw Error(`${letter} 读取失败。${e instanceof DOMException?'文件不可读，请检查本机访问权限。':e.message} 当前数据未更改。`);
+        }
+      }
+      if (loaded.length===2) resetState(loaded);
+      else {
+        if (s.demo||!s.logs.some(Boolean)) {
+          const next=[null,null];next[i]=loaded[0]; resetState(next);
+        } else {
+          s.logs[i]=loaded[0];s.ranges[i]=[0,loaded[0].end];s.matched=false;recompute(true);
+        }
+      }
+    } catch(e) {warn(e.message);}
+    finally {s.busy=false;renderFiles();}
+  }
+  $('openBoth').onclick=()=>openFile(-1);
+  fileInput.onchange=()=>{
+    const files=Array.from(fileInput.files);
+    fileInput.value='';
+    load(files,target);
+  };
+  document.ondragover=e=>e.preventDefault();
+  document.ondrop=e=>{
+    e.preventDefault();
+    const slot=e.target.closest('.slot');
+    document.querySelectorAll('.drag').forEach(el=>el.classList.remove('drag'));
+    if (document.querySelector('dialog[open]')) return;
+    const i=slot?Number(slot.id==='slotB'):s.logs[0]&&!s.demo&&!s.logs[1]?1:0;
+    load(Array.from(e.dataTransfer.files),i);
+  };
+  for(const el of document.querySelectorAll('.slot')){
+    el.ondragover=e=>{e.preventDefault();el.classList.add('drag');};
+    el.ondragleave=e=>{if(!el.contains(e.relatedTarget))el.classList.remove('drag');};
+  }
+  $('clear').onclick=()=>resetState([null,null]);
+  $('swap').onclick=()=>{
+    s.logs.reverse();s.ranges.reverse();warn();invalid();recompute();
+  };
+  $('errorBox').querySelector('button').onclick=()=>warn();
+  $('demo').onclick=()=>s.logs.some(Boolean)?$('confirmDemo').showModal():showDemo();
+  $('doDemo').onclick=()=>{$('confirmDemo').close();showDemo();};
+  $('help').onclick=()=>$('guide').showModal();
+  for(const el of document.querySelectorAll('.close')) el.onclick=()=>el.closest('dialog').close();
+
+  function chooseSource(group,auto=false) {
+    const m=s.m,candidates=m.all.filter(k=>ch[k][2]===group);
+    const valid=k=>isNum(m.raw[k].d);
+    const prefer=candidates.find(k=>valid(k)&&k!=='other') || candidates.find(valid);
+    if (!auto&&candidates.includes(s.remember[group])) return s.remember[group];
+    return prefer||candidates.find(k=>m.present.includes(k))||candidates[0];
+  }
+  function recompute(auto=false,keepControls=false) {
+    const wins=s.logs.map((log,i)=>log?WC.slice(log,...s.ranges[i]):null);
+    s.m=WC.analyze(...wins,s.w,s.b);
+    if (!keepControls) renderFiles();
+    if(!s.logs.some(Boolean)) {
+      fileInput.value='';
+      cancelAnimationFrame(frame);
+      plot.onblur=plot.onkeydown=null;
+      for (const id of ['plot','metric','legend','metricName','sourceNote','rulers','headline','results','advice','details','qualityBadge','preview']) $(id).replaceChildren();
+      return;
+    }
+    if(auto||!s.m.all.includes(s.metric)) {
+      const group=['temp','power','busy','fan'].find(g=>s.m.present.some(k=>ch[k][2]===g));
+      s.metric=chooseSource(group,true);
+      s.remember[group]=s.metric;
+    }
+    renderView(keepControls);
+  }
+  function selectMetric(key) {
+    s.metric=key;s.remember[ch[key][2]]=key;
+    renderView();
+  }
+  for(const el of document.querySelectorAll('#tabs button')) el.onclick=()=>selectMetric(chooseSource(el.dataset.group));
+  $('metric').onchange=e=>selectMetric(e.target.value);
+  $('raw').onclick=()=>{s.matched=false;renderView();};
+  $('matched').onclick=()=>{s.matched=true;renderView();};
+  for (const [id,k] of [['watts','w'],['percent','b']]) {
+    const el=$(id);
+    el.onchange=()=>{
+      if (!el.validity.valid||el.value==='') {
+        el.value=s[k];warn(`容差可填 0 至 ${el.max}，最多一位小数。已恢复原值。`);return;
+      }
+      s[k]=el.valueAsNumber;warn();recompute();
+    };
+    el.onkeydown=e=>{if(e.key==='Enter')el.blur();};
+  }
+  function draw() {
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      if (!plot.clientWidth||!s.logs.some(Boolean)) return;
+      plot.onkeydown=null;
+      Graphs.render(plot,s.m,s.metric,s.matched,brush,resetRanges);
+    });
+  }
+  new ResizeObserver(draw).observe(plot);
+  function renderView(keepControls=false){
+    const m=s.m,k=s.metric,[name,u,group]=ch[k];
+    for(const e of document.querySelectorAll('#tabs button'))e.setAttribute('aria-pressed',e.dataset.group===group);
+    const candidates=m.all.filter(i=>ch[i][2]===group);
+    $('metric').hidden=candidates.length<2;$('metricName').hidden=candidates.length>=2;
+    $('metricName').textContent=name+' · '+u;
+    $('metric').innerHTML=candidates.map(i=>{
+      const {A,B}=m.raw[i];
+      const side=m.have&&(!A.n||!B.n)?A.n?' · 仅 A':B.n?' · 仅 B':' · 缺数':'';
+      return `<option value="${i}">${ch[i][0]} · ${ch[i][1]}${side}</option>`;
+    }).join('');
+    $('metric').value=k;
+    $('legend').innerHTML=letters.map((l,i)=>s.logs[i]?`<span class="${l}"><i></i>${l} <b>${s.matched?(m.fit.stats[k][l].n+' 对'):m.raw[k][l].n+' 点'}</b></span>`:'').join('');
+    const mixed=m.have&&m.a.log.unit!==m.b.log.unit;
+    $('axisCaption').textContent=m.wins.some(w=>w.log.unit==='#')?'横轴为窗口内样本序号':'横轴从各自窗口起点计时';
+    $('plotHint').textContent=mixed?'单位不同，请分别裁选':'悬停读数 · 拖动框选';
+    const notes=[];
+    if (k==='tz') notes.push('TZ01 是独立温区，不能代替 CPU 温度。');
+    if (k==='tctl') notes.push('Tctl 单独统计，不与 CPU_C 或 TZ01 合并。');
+    if (k==='other') notes.push('Temperature 未标明传感器，仅展示读数，不计算温差。');
+    if (m.have&&!!m.raw[k].A.n!==!!m.raw[k].B.n) notes.push((m.raw[k].A.n?'B':'A')+' 缺少此项读数。');
+    if (s.matched) notes.push('亮点为双方此项均有效的配对，浅线为全窗口。');
+    $('sourceNote').hidden=!notes.length;$('sourceNote').textContent=notes.join(' ');
+    draw();if(!keepControls)renderRulers();renderSummary();renderDetails();
+  }
+
+  function resetRanges() {
+    invalid();
+    s.ranges=s.logs.map(log=>log?[0,log.end]:null); recompute();
+  }
+  $('reset').onclick=resetRanges;
+  function brush(lo,hi) {
+    const ranges=s.ranges.map((range,i)=>range&&[round(range[0]+lo),Math.min(range[1],round(range[0]+hi))]);
+    if (ranges.some((r,i)=>r&&!WC.slice(s.logs[i],...r).rows.length)) {
+      invalid('所选区间在某一组内没有采样点，已保留原窗口。请分别拖动时间尺。');return;
+    }
+    s.ranges=ranges;invalid();recompute();
+  }
+  function renderRulers(){
+    const wrap=$('rulers');
+    wrap.innerHTML='';
+    s.logs.forEach((log,i)=>{
+      if(!log)return;
+      const l=letters[i],range=s.ranges[i],el=document.createElement('div');
+      el.className='range '+l;
+      el.innerHTML=`<b class="tag">${l}</b><div class="trackBox">
+          <div class="track">${Graphs.mini(log,s.metric)}<div class="band"></div></div>
+          ${[0,1].map(j=>`<button class="rangeThumb" type="button" role="slider" aria-label="${l} ${j?'结束':'开始'}${unit(log)}" aria-valuemin="0" aria-valuemax="${log.end}" ${!log.end?'disabled':''}></button>`).join('')}
+        </div><div class="bounds">
+        <input type="number" step="${log.unit==='s'?'any':'1'}" min="0" max="${log.end}" aria-label="${l} 起点" value="${range[0]}">
+        <span>–</span>
+        <input type="number" step="${log.unit==='s'?'any':'1'}" min="0" max="${log.end}" aria-label="${l} 终点" value="${range[1]}">
+        <span>${log.unit}</span></div>`;
+      wrap.append(el);
+      const box=el.querySelector('.trackBox'),band=el.querySelector('.band');
+      const fields=[...el.querySelectorAll('input')],handles=[...el.querySelectorAll('.rangeThumb')];
+      const pos=(n,j)=>log.end?100*n/log.end:j*100;
+      const paint=r=>{
+        handles.forEach((h,j)=>{
+          h.style.left=pos(r[j],j)+'%';h.setAttribute('aria-valuenow',r[j]);
+          h.setAttribute('aria-valuetext',r[j]+unit(log));fields[j].value=r[j];
+          h.style.zIndex=(j===0&&r[1]===log.end)?'3':'2';
+        });
+        band.style.left=pos(r[0],0)+'%';band.style.right=(100-pos(r[1],1))+'%';
+      };
+      paint(range);
+      const commit=(r,focus)=>{
+        if (r.some(n=>!isNum(n)||n<0||n>log.end||log.unit==='#'&&!Number.isInteger(n))||r[0]>r[1]) {
+          invalid(`${l} 起止值需介于 0 和 ${log.end} 之间，起点不能晚于终点。已恢复原窗口。`);paint(range);return;
+        }
+        if (!WC.slice(log,...r).rows.length) {invalid(`${l} 窗口内没有采样点，已恢复原窗口。`);paint(range);return;}
+        invalid();if(r[0]===range[0]&&r[1]===range[1])return;
+        // A change event can be fired by clicking the next input. Preserve that target and its focus.
+        range[0]=r[0];range[1]=r[1];paint(range);recompute(false,true);
+        if (focus!==undefined)wrap.querySelectorAll('.'+l+' .rangeThumb')[focus].focus({preventScroll:true});
+      };
+      fields.forEach(field=>{
+        field.onchange=()=>commit(fields.map(f=>round(f.valueAsNumber)));
+        field.onkeydown=e=>{if(e.key==='Enter')field.blur();else if(e.key==='Escape'){paint(range);field.blur();}};
+      });
+      handles.forEach((h,j)=>{
+        h.onkeydown=e=>{
+          if(!['Home','End','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key))return;
+          e.preventDefault();
+          const r=range.slice(),toRight=['ArrowRight','ArrowUp'].includes(e.key);
+          let val=e.key==='Home'?0:e.key==='End'?log.end:
+            toRight?log.rows.find(pt=>pt.t>r[j])?.t??log.end:log.rows.findLast(pt=>pt.t<r[j])?.t??0;
+          r[j]=clamp(val,j?r[0]:0,j?log.end:r[1]);commit(r,j);
+        };
+      });
+      if(!log.end)return;
+      let drag=null;
+      const getTime=e=>{
+        const rect=box.getBoundingClientRect(), frac=clamp((e.clientX-rect.left)/rect.width,0,1);
+        const t=frac*log.end;
+        if(frac===0||frac===1)return frac*log.end;
+        return log.unit==='#'?Math.round(t):clamp(Math.round(t*1000)/1000,0,log.end);
+      };
+      const move=e=>{
+        if(!drag)return;
+        const {j,r}=drag;
+        r[j]=clamp(getTime(e),j?r[0]:0,j?log.end:r[1]);paint(r);
+      };
+      box.onpointerdown=e=>{
+        if(e.button!==0)return;
+        e.preventDefault();box.setPointerCapture(e.pointerId);
+        const t=getTime(e);
+        let j=handles.indexOf(e.target);
+        if(j<0)j=t<(range[0]+range[1])/2?0:1;
+        drag={j,r:range.slice()};
+        if (!handles.includes(e.target))move(e);
+      };
+      box.onpointermove=move;
+      box.onpointerup=()=>{if(drag){const r=drag.r;drag=null;commit(r);}};
+      box.onpointercancel=()=>{drag=null;paint(range);};
+    });
+  }
+  const number=(k,v)=>fmt(v,precision(k));
+  const diff=(k,v)=>k==='other'?'—':signed(v,precision(k));
+  const fitDescription=m=>m.fit.pairs.length?`相近负载 ${m.fit.pairs.length} 对 · 覆盖 A ${fmt(100*m.fit.pairs.length/m.A.length,0)}% / B ${fmt(100*m.fit.pairs.length/m.B.length,0)}%`:
+    !m.fit.na||!m.fit.nb?'功率或忙碌率缺数，无法配对':'容差内没有相近负载';
+  function renderSummary() {
+    const m=s.m,k=s.metric,stat=s.matched?m.fit.stats:m.raw,v=stat[k],n=m.fit.pairs.length;
+    $('raw').setAttribute('aria-pressed',!s.matched);$('matched').setAttribute('aria-pressed',s.matched);
+    $('matched').disabled=!m.have;$('tolerance').hidden=!s.matched;
+    let sub=m.have?fitDescription(m):'等待另一份日志';
+    if(s.matched&&n&&v.A.n!==n) sub+=` · 本项 ${v.A.n} 对`;
+    const val=isNum(v.d)&&k!=='other'?`<strong>${diff(k,v.d)}</strong><span>${deltaUnit(k)}</span>`:'<strong>—</strong>';
+    $('headline').innerHTML=`<div class="measure"><div>${val}</div><span>${ch[k][0]}<br>${s.matched?'配对均值差':'窗口均值差'}</span></div>
+      <div class="matchInfo">${sub}</div>`;
+    $('results').innerHTML=`<table><thead><tr><th scope="col">指标</th><th scope="col" class="A">A</th><th scope="col" class="B">B</th><th scope="col">差值</th></tr></thead>
+      <tbody>${m.all.map(key=>{
+        const e=stat[key],d=diff(key,e.d);
+        return `<tr data-key="${key}" class="${k===key?'selected':''}"><th scope="row"><button aria-pressed="${k===key}">${ch[key][0]} <small>${ch[key][1]}</small></button></th>
+          <td title="A 有效 ${e.A.n} 点">${number(key,e.A.mean)}</td><td title="B 有效 ${e.B.n} 点">${number(key,e.B.mean)}</td><td>${d}</td></tr>`;
+      }).join('')}</tbody></table>`;
+    for(const row of $('results').querySelectorAll('tr[data-key]'))row.onclick=()=>selectMetric(row.dataset.key);
+    const notes=[],c=m.condition;
+    if(m.have) {
+      if(!m.commonTemps.length) notes.push('缺少同一来源的明确温度读数，不比较跨传感器温差。');
+      if(!isNum(m.raw.power.d)||!isNum(m.raw.busy.d)||!m.fit.na||!m.fit.nb) notes.push('缺少完整的功率与忙碌率，无法判断负载是否相近。');
+      else if(!m.sameLoad) notes.push(`窗口负载不同。功率差 ${signed(m.raw.power.d)} W，忙碌率差 ${signed(m.raw.busy.d)} 个百分点。`);
+      if(!n&&m.fit.na&&m.fit.nb) notes.push('两组在设定容差内没有可配对的样本。');
+      if(c.different.length||c.varying.length) notes.push(`${[...new Set([...c.different,...c.varying])].join('、')}存在差异或波动。`);
+      if(c.missing.length)notes.push(`${c.missing.join('、')}记录不全。`);
+      if(m.temporal.length)notes.push(m.temporal.join('，')+'。');
+      if(n&&m.low)notes.push(n<5?'配对不足 5 对。':'至少一组配对覆盖不足一半。');
+      if(n>=5&&m.fit.stats[k].A.n<5)notes.push('本项双方读数齐全的样本不足 5 对。');
+      if(n&&isNum(m.raw[k].d)&&isNum(m.fit.stats[k].d)&&k!=='other'&&m.fit.stats[k].d*m.raw[k].d<0)notes.push('本项窗口与配对差值方向相反。');
+      if(m.shortage.length)notes.push(`${m.shortage.map(i=>ch[i][0]).join('、')}有缺数。`);
+      if(m.wins.some(w=>w.log.loss))notes.push('部分记录异常，请展开数据检查。');
+    } else notes.push('当前仅显示单组读数。导入另一份日志后可查看差值和相近负载。');
+    $('advice').className=notes.length&&m.have?'caution':'calm';
+    $('advice').innerHTML=`<h3>${icon(notes.length&&m.have?'alert':'help')}${m.have?'解读提示':'单组查看'}</h3><p>${notes.join(' ')}${m.have?' 温差不能单独证明散热改善。':''}</p>`;
+  }
+
+  function renderDetails() {
+    const m=s.m,n=m.fit.pairs.length;
+    $('qualityBadge').textContent=letters.map((l,i)=>s.logs[i]?l+' '+(i?m.B:m.A).length+' 点':'').filter(Boolean).join('　')+
+      (m.shortage.length?'　·　'+m.shortage.length+' 项缺数':'')+(m.wins.some(w=>w.log.loss)?'　·　记录异常':'');
+    const quality=letters.map((l,i)=>{
+      const win=i?m.b:m.a;if(!win)return '';
+      const log=win.log;
+      const axis={seconds:'Seconds',clock:'Time',index:'序号'}[log.axis];
+      const signals=WC.describeSignals(win);
+      return `<div><b class="${l}">${l}　${win.rows.length} / ${log.rows.length} 点</b>
+      <p>${axis} · ${win.lo} – ${win.hi} ${log.unit}${log.unit==='s'&&log.step?' · 中位间隔 '+log.step+' s':''} · 有效负载 ${i?m.fit.nb:m.fit.na} 点</p>
+      ${signals?`<p>${signals}</p>`:''}
+      <p>${log.flags.length?log.flags.join('。')+'。':'未发现格式异常。'}</p></div>`;
+    }).join('');
+    const cell=(a,k,len)=>a.n?`<td>${a.n} / ${len}</td><td>${number(k,a.min)} ～ ${number(k,a.max)}</td>`:'<td>无读数</td><td>—</td>';
+    const stats=m.all.map(k=>`<tr><th>${ch[k][0]} · ${ch[k][1]}</th>${cell(m.raw[k].A,k,m.A.length)}${cell(m.raw[k].B,k,m.B.length)}<td>${m.fit.stats[k].A.n}</td></tr>`).join('');
+    const primary=s.metric, pairs=m.fit.pairs.slice(0,200).map(pair=>`<tr>${pair.map(r=>`<td>${r.t}</td><td>${fmt(r.power)}</td><td>${fmt(r.busy)}</td><td>${number(primary,r[primary])}</td>`).join('')}</tr>`).join('');
+    const h=letters.map((l,i)=>`<th>${l} · ${s.logs[i]?.unit||'s'}</th><th>W</th><th>%</th><th>${ch[primary][0]}</th>`).join('');
+    $('details').innerHTML=`<div class="infoGrid">${quality}</div>
+      <p>窗口内有效数 / 总点数及最小值～最大值。缺数不补零。忙碌率差用百分点，差值按未取整均值计算。</p>
+      <div class="scroll"><table><thead><tr><th>指标</th><th>A 有效</th><th>A 范围</th><th>B 有效</th><th>B 范围</th><th>双方有效对数</th></tr></thead>
+        <tbody>${stats}</tbody></table></div>
+      <p>${m.have?fitDescription(m):'等待两组数据'}。功率差 ≤ ${s.w} W，忙碌率差 ≤ ${s.b} 个百分点。两项需同时满足，每点仅用一次。配对不控制室温、风扇和温度滞后。</p>
+      ${n?`<details><summary>展开配对明细 · ${ch[primary][0]}（${ch[primary][1]}）${n>200?' · 仅列前 200 对':''}${icon('chevron')}</summary><div class="scroll pairs"><table><thead><tr>${h}</tr></thead><tbody>${pairs}</tbody></table></div></details>`:''}`;
+  }
+  $('reportDialog').onclose=()=>$('preview').replaceChildren();
+  $('export').onclick=()=>{
+    if (!s.m.have||s.busy) return;
+    $('preview').innerHTML=Report.make(s.m,s.metric,s.demo,s.matched);
+    $('reportMsg').textContent='单页 A4 · 已移除文件名和绝对时间';
+    $('reportDialog').showModal();$('preview').scrollTop=0;
+  };
+  for(const type of ['pdf','png']) $(type).onclick=async()=>{
+    $('png').disabled=$('pdf').disabled=true;
+    $('reportMsg').textContent='正在本机生成…';
+    try {
+      const blob=await Report.file($('preview').innerHTML,type);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download='温尺-'+(s.demo?'模拟示例-':'')+'匿名对比.'+type;
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      $('reportMsg').textContent='已请求保存 '+type.toUpperCase()+'，请查看浏览器下载。';
+    } catch(e) {
+      $('reportMsg').textContent='生成失败，请用新版 Edge 或 Chrome 重试。';
+    } finally {$('png').disabled=$('pdf').disabled=false;}
+  };
+  showDemo();
+})();
+</script>
+</body>
+</html>

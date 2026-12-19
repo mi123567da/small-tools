@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; media-src 'none'; base-uri 'none'; form-action 'none'">
+<title>声鉴 · A/B 对比与 ABX 盲测</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<div class="workspace">
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M6 20h5l4-10 5 20 5-20 4 10h5" stroke="#151915" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>声鉴</h1><span class="subtitle">音频对比工作台</span>
+    </div>
+    <nav aria-label="文件与帮助">
+      <button class="ghost" id="help" title="使用指南与快捷键 (?)" aria-label="使用指南与快捷键"><i data-icon="keyboard"></i><span>快捷键</span></button>
+      <button class="ghost" id="demo" title="重新载入两条合成示例"><i data-icon="reset"></i>载入示例</button>
+      <button class="import" id="import" title="一次选择两段音频，也可拖放到波形区"><i data-icon="plus"></i>导入音频</button>
+    </nav>
+    <input type="file" id="files" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.opus,.aif,.aiff,.webm" hidden multiple>
+  </header>
+
+  <main>
+    <section class="panel editor" aria-labelledby="editorTitle">
+      <div class="toolbar">
+        <div class="title">
+          <i data-icon="wave"></i><h2 id="editorTitle">波形对比</h2>
+          <span id="demoFlag" class="tag">合成示例</span>
+        </div>
+        <div class="tools">
+          <div class="range">
+            <label for="in">选区</label>
+            <input id="in" type="number" step="0.001" min="0" aria-label="选区起点（秒）" title="选区起点（秒）">
+            <span>–</span>
+            <input id="out" type="number" step="0.001" min="0" aria-label="选区终点（秒）" title="选区终点（秒）">
+            <span>秒</span>
+          </div>
+          <button id="all" class="small" title="选择全部重叠区间 (G)">全选</button>
+          <div class="zoom">
+            <button class="icon" id="zoomOut" aria-label="缩小波形" title="缩小波形 (−)"><i data-icon="zoomOut"></i></button>
+            <button class="icon" id="zoomIn" aria-label="放大波形" title="以播放头为中心放大 (+)"><i data-icon="zoomIn"></i></button>
+            <button class="icon" id="fit" aria-label="适配整段" title="显示整段波形 (0)"><i data-icon="fit"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="tracklist">
+          <div class="trackhint"><i data-icon="pointer"></i><span id="waveHint">单击定位 · 拖动选段</span></div>
+          <div class="track trackA" data-slot="0">
+            <button class="trackChoice" id="listenA" title="试听 A (A)" aria-label="试听 A">A</button>
+            <div class="trackName"><strong id="nameA"></strong><span id="infoA"></span></div>
+            <button class="icon replace" id="replaceA" aria-label="替换 A 音频" title="替换 A 音频"><i data-icon="folder"></i></button>
+          </div>
+          <div class="track trackB" data-slot="1">
+            <button class="trackChoice" id="listenB" title="试听 B (B)" aria-label="试听 B">B</button>
+            <div class="trackName"><strong id="nameB"></strong><span id="infoB"></span></div>
+            <button class="icon replace" id="replaceB" aria-label="替换 B 音频" title="替换 B 音频"><i data-icon="folder"></i></button>
+          </div>
+        </div>
+        <div class="canvasArea" id="wave" tabindex="0" role="group" aria-label="时间轴。左右键定位，I、O 设置选区起止点。">
+          <canvas id="peaks"></canvas><canvas id="overlay"></canvas>
+          <div id="cursor"></div>
+          <div id="dropHint" hidden>松开导入音频</div>
+        </div>
+      </div>
+      <div id="scroller" hidden><input type="range" id="pan" min="0" step="1" aria-label="左右移动时间轴"></div>
+      <div class="transport">
+        <div class="controls">
+          <button class="icon" id="home" title="回到选区起点 (Home)" aria-label="回到选区起点"><i data-icon="back"></i></button>
+          <button class="play" id="play" aria-label="播放" title="播放或暂停 (空格)"><i data-icon="play"></i></button>
+          <button class="icon" id="loop" aria-label="循环选区" aria-pressed="true" title="循环选区 (L)"><i data-icon="loop"></i></button>
+          <div class="time"><output id="clock" aria-live="off">00:00.000</output><span id="endTime">/ 00:12.000</span></div>
+        </div>
+        <div class="switcher" role="group" aria-label="切换监听音源">
+          <button id="sideA" title="监听 A (A)" aria-label="监听 A" aria-pressed="true">A</button>
+          <button id="sideB" title="监听 B (B)" aria-label="监听 B" aria-pressed="false">B</button>
+          <button id="sideX" title="开始盲测后可试听 X" aria-label="监听 X" aria-pressed="false" disabled>X<i data-icon="lock"></i></button>
+        </div>
+        <div class="volume">
+          <button id="mute" class="icon" title="静音或恢复 (M)" aria-label="静音或恢复"><i data-icon="volume"></i></button>
+          <input id="volume" type="range" aria-label="监听音量" min="0" max="100" value="70">
+          <output id="volumeValue">70%</output>
+        </div>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="panel calibration" aria-label="播放校准">
+        <div class="alignment">
+          <div class="sectionHead">
+            <div class="title"><i data-icon="align"></i><h2>时间对齐</h2></div>
+            <button class="small action" id="align" title="在前后 5 秒范围内估计 B 的时间偏移"><i data-icon="spark"></i>自动对齐</button>
+          </div>
+          <div class="stepper">
+            <button class="icon" id="earlier" title="数值减 1 毫秒，按住 Shift 减 10 毫秒" aria-label="偏移减 1 毫秒"><i data-icon="minus"></i></button>
+            <label for="offset">B</label>
+            <input id="offset" type="number" step="any" inputmode="decimal" aria-label="B 提前量（毫秒）" title="正值使 B 提前，负值使 B 延后">
+            <span>ms</span>
+            <button class="icon" id="later" title="数值加 1 毫秒，按住 Shift 加 10 毫秒" aria-label="偏移加 1 毫秒"><i data-icon="plus"></i></button>
+          </div>
+          <div class="caption"><span id="alignStatus"></span><button class="textBtn" id="zero">归零</button></div>
+        </div>
+        <div class="loudness">
+          <div class="sectionHead">
+            <div class="title"><i data-icon="equalizer"></i><h2>响度匹配</h2></div>
+            <button role="switch" aria-checked="true" aria-label="响度匹配" id="match" title="按当前选区衰减较响的一轨"><span></span></button>
+          </div>
+          <div class="meters" title="选区内的原始响度。浅色段表示匹配时衰减的部分。">
+            <div class="meter trackA"><b>A</b><span><em id="rawA"></em><i id="barA"></i></span><output id="levelA"></output></div>
+            <div class="meter trackB"><b>B</b><span><em id="rawB"></em><i id="barB"></i></span><output id="levelB"></output></div>
+          </div>
+          <div class="caption" id="matchStatus"></div>
+        </div>
+      </section>
+
+      <section class="panel blind" id="blind" aria-labelledby="blindTitle">
+        <div class="sectionHead">
+          <div class="title"><i data-icon="headphones"></i><h2 id="blindTitle">ABX 盲测</h2></div>
+          <button id="history" class="ghost small" title="查看与导出本次打开期间的历次结果"><i data-icon="history"></i>记录<span id="historyCount"></span></button>
+          <button id="finish" class="ghost small" hidden>提前结束</button>
+        </div>
+        <div id="standby">
+          <p id="intro">每轮随机播放 X，听听它是 A 还是 B。</p>
+          <div class="inline">
+            <select id="rounds" aria-label="盲测轮数">
+              <option value="4">4 轮</option><option value="8" selected>8 轮</option><option value="12">12 轮</option><option value="16">16 轮</option><option value="20">20 轮</option>
+            </select>
+            <button class="primary" id="start" title="开始一组 ABX 盲测 (T)">开始盲测<i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div id="trial" hidden>
+          <div class="progress" id="progress" aria-live="polite"></div>
+          <div class="inline">
+            <button id="guessA" class="answer trackA"><kbd>1</kbd>X 是 A</button>
+            <button id="guessB" class="answer trackB"><kbd>2</kbd>X 是 B</button>
+          </div>
+        </div>
+        <div id="finished" hidden>
+          <p id="doneMsg"></p>
+          <button class="primary" id="reveal">揭晓结果 <kbd>Enter</kbd></button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div id="hints"><span><kbd>Space</kbd> 播放 / 暂停</span><span><kbd>A</kbd><kbd>B</kbd><kbd id="xHint" hidden>X</kbd> 切换</span><span><kbd>L</kbd> 循环</span><span><kbd>←</kbd><kbd>→</kbd> 定位</span><span id="startHint"><kbd>T</kbd> 盲测</span><span id="answerHint" hidden><kbd>1</kbd><kbd>2</kbd> 作答</span></div>
+    <span class="private"><i data-icon="shield"></i>本地处理 · 音频不上传</span>
+  </footer>
+</div>
+<div role="status" id="toast" hidden></div>
+<div id="busy" hidden role="status"><span></span><strong>正在处理音频…</strong></div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="modalHead"><h2 id="guideTitle">使用指南与快捷键</h2><button class="icon close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div class="modalBody">
+    <div class="guideKeys">
+      <span>播放 / 暂停 <kbd>Space</kbd></span><span>试听或切换 <strong>A　B　X</strong></span>
+      <span>循环选区 <kbd>L</kbd></span><span>回到起点 <kbd>Home</kbd></span>
+      <span>选区起点 / 终点 <strong>I　O</strong></span><span>全选 <kbd>G</kbd></span>
+      <span>前后 0.5 秒 <strong>←　→</strong></span><span>前后 0.05 秒 <strong>Shift + ← / →</strong></span>
+      <span>缩放 / 适配 <strong>+　−　0</strong></span><span>静音 / 恢复 <kbd>M</kbd></span>
+      <span>开始盲测 <kbd>T</kbd></span><span>打开帮助 <kbd>?</kbd></span>
+      <span>判为 A / B <strong>1　2</strong></span><span>揭晓结果 <kbd>Enter</kbd></span>
+    </div>
+    <h3>导入与试听</h3>
+    <p>同时选择两条音频会按文件列表顺序装入 A、B。也可拖到指定轨或点文件夹单独替换。单个文件从顶部导入时替换 A。每条最长 15 分钟、最大 256 MiB，支持浏览器能解码的单声道、双声道文件。优先用 WAV。</p>
+    <p>单击波形定位，拖动选段或拖两端调整。起止时间以重叠区起点为零，最短选区 50 毫秒。两条波形各自按峰值缩放，响度请看下方读数。点击 A、B 或 X 可直接播放，同步切换保留位置。缩放后可拖横条浏览。</p>
+    <h3>时间与响度</h3>
+    <p>自动对齐在 ±5 秒内查找同一次表演的偏移。正值提前 B，负值延后 B，始终只播放重叠部分。改偏移会恢复全选。变调明显或节奏变化时请听辨并手动微调，按住 Shift 点加减键可调 10 毫秒。</p>
+    <p>横条为选区原始响度，按双声道监听估算。匹配时降低较响的一轨。短于 400 毫秒时采用整段 K 加权估计。两轨共用峰值余量与监听音量。示例 B 提高了合成元音的共振峰，并在开头加入了 137 毫秒静音。</p>
+    <h3>盲测与记录</h3>
+    <p>每轮独立抽取 X，可反复听 A、B、X。按 1 或 2 直接提交并切到下一轮 X，正误在揭晓后统一显示。盲测中锁定素材、选区和校准，仍可定位、循环和调音量。结果仅保留在当前页面，关闭或刷新前请导出。</p>
+  </div>
+</dialog>
+<dialog id="ask" aria-labelledby="askTitle">
+  <div class="modalHead"><h2 id="askTitle">提前结束盲测？</h2></div>
+  <div class="modalBody"><p id="askText"></p><div class="inline"><button class="normal close">继续盲测</button><button class="primary" id="confirmFinish">结束本次</button></div></div>
+</dialog>
+<dialog id="report" aria-labelledby="reportTitle">
+  <div class="modalHead"><h2 id="reportTitle">盲测记录</h2><button class="icon close" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <div class="modalBody" id="reportBody">
+    <p id="empty">暂无记录。盲测揭晓后，结果会保留到页面关闭或刷新。</p>
+    <div id="result" hidden>
+      <select id="sessions" aria-label="选择盲测记录"></select>
+      <div class="score"><strong id="score"></strong><span id="rate"></span><p id="chance"></p></div>
+      <p id="resultMeta"></p>
+      <table><thead><tr><th>轮次</th><th>你的选择</th><th>实际 X</th><th>判断</th><th>用时</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="note">记录只在本页保留。导出含文件名与校准参数，不含音频。</p>
+      <div class="inline"><button id="csv" class="primary"><i data-icon="download"></i>导出 CSV</button><button id="json" class="normal"><i data-icon="download"></i>导出 JSON</button></div>
+    </div>
+  </div>
+</dialog>
+<noscript>请使用开启 JavaScript 的现代浏览器打开声鉴。</noscript>
+<script>
+/* APP */
+</script>
+</body>
+</html>
